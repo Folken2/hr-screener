@@ -8,10 +8,10 @@ run (tool calls, events, errors across every sub-agent) and, when the run is
 
 Safety boundaries (preserved from the previous after_agent_callback):
 
-* **Off by default.** Only runs when ``NUVEL_SKILL_CURATOR=1``.
+* **Off by default.** Only runs when ``SAZON_SKILL_CURATOR=1``.
 * **Never auto-applies.** Proposals land in
-  ``~/.nuvel/skill-proposals/<timestamp>-<name>.md`` (override with
-  ``NUVEL_SKILL_PROPOSALS_DIR``) — outside the project tree by default.
+  ``~/.sazon/skill-proposals/<timestamp>-<name>.md`` (override with
+  ``SAZON_SKILL_PROPOSALS_DIR``) — outside the project tree by default.
 * **No new third-party deps.** ``llm_fn`` is injectable for tests; the
   production wiring uses ``google.genai`` already pulled in by ADK.
 
@@ -48,13 +48,13 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 # Environment knobs.
-ENV_ENABLED = "NUVEL_SKILL_CURATOR"
-ENV_MIN_TOOLS = "NUVEL_SKILL_CURATOR_MIN_TOOLS"
-ENV_MIN_EVENTS = "NUVEL_SKILL_CURATOR_MIN_EVENTS"
-ENV_MIN_ERRORS = "NUVEL_SKILL_CURATOR_MIN_ERRORS"
-ENV_PROPOSALS_DIR = "NUVEL_SKILL_PROPOSALS_DIR"
-ENV_SKILLS_DIR = "NUVEL_SKILLS_DIR"
-ENV_MODEL = "NUVEL_SKILL_CURATOR_MODEL"
+ENV_ENABLED = "SAZON_SKILL_CURATOR"
+ENV_MIN_TOOLS = "SAZON_SKILL_CURATOR_MIN_TOOLS"
+ENV_MIN_EVENTS = "SAZON_SKILL_CURATOR_MIN_EVENTS"
+ENV_MIN_ERRORS = "SAZON_SKILL_CURATOR_MIN_ERRORS"
+ENV_PROPOSALS_DIR = "SAZON_SKILL_PROPOSALS_DIR"
+ENV_SKILLS_DIR = "SAZON_SKILLS_DIR"
+ENV_MODEL = "SAZON_SKILL_CURATOR_MODEL"
 
 DEFAULT_MIN_TOOLS = 5
 DEFAULT_MIN_EVENTS = 12
@@ -100,7 +100,7 @@ def _proposals_dir() -> Path:
     override = os.environ.get(ENV_PROPOSALS_DIR)
     if override:
         return Path(override)
-    return Path.home() / ".nuvel" / "skill-proposals"
+    return Path.home() / ".sazon" / "skill-proposals"
 
 
 def _default_llm_fn(prompt: str) -> str:

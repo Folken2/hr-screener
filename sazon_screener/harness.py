@@ -2,7 +2,7 @@
 AgentHarness — the single place that builds session services, artifact
 services, plugins, and Runners for sazon-screener.
 
-Standalone module: no imports from the ``nuvel`` package. This file is
+Standalone module: no framework-specific imports. This file is
 copied verbatim into every scaffolded ADK agent and must keep working when
 the agent is deployed on its own, with only ``requirements.txt`` installed.
 

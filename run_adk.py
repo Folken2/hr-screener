@@ -179,7 +179,7 @@ APP_NAME = "sazon_screener"
 
 
 async def _start_cron_scheduler(app: FastAPI) -> None:
-    """Start the cron tick loop if ``NUVEL_CRON_ENABLED`` opts in."""
+    """Start the cron tick loop if ``SAZON_CRON_ENABLED`` opts in."""
     from sazon_screener.cron import scheduler as cron_scheduler
 
     if not cron_scheduler.is_enabled():
@@ -219,7 +219,7 @@ async def app_lifespan(app: FastAPI):
 
     await _start_cron_scheduler(app)
     # Periodic dedupe/reconcile of accumulated memories into a structured
-    # user profile. Opt-in via NUVEL_MEMORY_CONSOLIDATION=1; runs off the
+    # user profile. Opt-in via SAZON_MEMORY_CONSOLIDATION=1; runs off the
     # same lightweight scheduler pattern as cron (not Cloud Scheduler).
     _consolidation.start_consolidation_scheduler()
     try:
@@ -358,7 +358,7 @@ def build_app() -> FastAPI:
 
     # ── Cron scheduling ──────────────────────────────────────────────
     # Always mount the /cron HTTP routes (CRUD over jobs.json). The
-    # background tick loop is opt-in via NUVEL_CRON_ENABLED=1.
+    # background tick loop is opt-in via SAZON_CRON_ENABLED=1.
     # The tick loop itself is started by ``app_lifespan``.
     from sazon_screener.cron.routes import router as cron_router
     app.include_router(cron_router)

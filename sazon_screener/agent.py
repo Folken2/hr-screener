@@ -126,7 +126,7 @@ root_agent = LlmAgent(
     before_model_callback=[sentiment_callback],
     before_tool_callback=[exfil_guard, command_guard_callback],
     # Fire-and-forget memory self-improvement judge (opt-in via
-    # NUVEL_MEMORY_REVIEW_FORK=1). Never blocks the reply; the judge runs on
+    # SAZON_MEMORY_REVIEW_FORK=1). Never blocks the reply; the judge runs on
     # the SiblingRunner plugin and has no after_agent chain of its own.
     after_agent_callback=[review_fork_callback],
 )

@@ -2,7 +2,7 @@
 Cron isolation plugin: headless approval policy for scheduled runs.
 
 During a scheduled cron run there is no user present to approve tool calls, so
-this ``before_tool_callback`` enforces ``NUVEL_CRON_HEADLESS_POLICY``:
+this ``before_tool_callback`` enforces ``SAZON_CRON_HEADLESS_POLICY``:
 
   * ``allow-shell`` (default) — shell/bin tools run inside the isolated cron
     scope and are auto-allowed; every other tool (HTTP calls, DB writes, ...)

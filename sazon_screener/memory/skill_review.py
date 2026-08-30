@@ -4,7 +4,7 @@ Skill read + propose tools for the review fork.
 The judge fork is allowed to *read* the current skill catalog and to
 *propose* new or patched skills — but never to auto-author them. Proposals
 are written to the same review directory the ``SkillCuratorPlugin`` uses
-(``NUVEL_SKILL_PROPOSALS_DIR``, default ``~/.nuvel/skill-proposals``), so the
+(``SAZON_SKILL_PROPOSALS_DIR``, default ``~/.sazon/skill-proposals``), so the
 two loops complement rather than duplicate each other:
 
 * ``SkillCuratorPlugin`` proposes from run-trajectory heuristics (tool churn,
@@ -68,7 +68,7 @@ def propose_skill(name: str, rationale: str, body: str, action: str = "propose_n
     """Propose a NEW skill or a PATCH to an existing one for human review.
 
     Does NOT change the live skill catalog — writes a markdown proposal to the
-    review queue (``NUVEL_SKILL_PROPOSALS_DIR``). A human applies it later.
+    review queue (``SAZON_SKILL_PROPOSALS_DIR``). A human applies it later.
 
     Args:
         name: Short kebab-case skill name.

@@ -21,13 +21,13 @@ logger = logging.getLogger(__name__)
 # Recursion guard: the scheduler sets this env var while a job runs, for
 # out-of-process children. In-process, tools check ``isolation.active_cron_run()``
 # so the guard is scoped to the running job rather than the whole process.
-NUVEL_CRON_RUNNING_ENV = "NUVEL_CRON_RUNNING"
+SAZON_CRON_RUNNING_ENV = "SAZON_CRON_RUNNING"
 
 # HITL-gated creation: when enabled, new jobs land as ``pending`` and only
 # start ticking once a human calls ``confirm_job``. Opt-in (default off) so
 # existing generated agents keep firing jobs immediately on create; set
-# ``NUVEL_CRON_HITL_CREATE=1`` to require confirmation, or ``0`` to disable.
-ENV_HITL_CREATE = "NUVEL_CRON_HITL_CREATE"
+# ``SAZON_CRON_HITL_CREATE=1`` to require confirmation, or ``0`` to disable.
+ENV_HITL_CREATE = "SAZON_CRON_HITL_CREATE"
 _TRUTHY = {"1", "true", "yes", "on"}
 
 

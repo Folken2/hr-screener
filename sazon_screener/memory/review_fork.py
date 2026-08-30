@@ -12,7 +12,7 @@ Design guarantees:
 
 * **Never blocks the parent.** The judge runs fire-and-forget on the sibling
   runner; the parent's reply has already gone out.
-* **Opt-in.** Disabled unless ``NUVEL_MEMORY_REVIEW_FORK`` is truthy.
+* **Opt-in.** Disabled unless ``SAZON_MEMORY_REVIEW_FORK`` is truthy.
 * **Throttled.** ``throttle.try_claim`` enforces a cooldown + per-session cap.
 * **Recursion guard is structural.** The judge ``LlmAgent`` has *no*
   ``after_agent_callback`` of its own, so it can never spawn a judge of a
@@ -36,7 +36,7 @@ from .throttle import try_claim
 
 logger = logging.getLogger(__name__)
 
-REVIEW_FORK_ENABLED_ENV = "NUVEL_MEMORY_REVIEW_FORK"
+REVIEW_FORK_ENABLED_ENV = "SAZON_MEMORY_REVIEW_FORK"
 
 _MEMORY_WRITE_TOOL_NAMES = frozenset({"save_memory", "update_memory"})
 _REVIEW_TOOL_NAMES = _MEMORY_WRITE_TOOL_NAMES | SKILL_REVIEW_TOOL_NAMES

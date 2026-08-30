@@ -31,7 +31,7 @@ from google.adk.plugins.base_plugin import BasePlugin
 
 logger = logging.getLogger(__name__)
 
-ENV_DRAIN_TIMEOUT = "NUVEL_MEMORY_SIBLING_DRAIN_TIMEOUT"
+ENV_DRAIN_TIMEOUT = "SAZON_MEMORY_SIBLING_DRAIN_TIMEOUT"
 DEFAULT_DRAIN_TIMEOUT = 4.0
 MAX_DRAIN_TIMEOUT = 4.5  # stay strictly under ADK's 5s plugin-close budget
 

@@ -12,7 +12,7 @@ query and injects those. Two backends, tried in order:
    entries of ``AGENT_MEMORY.md`` + topic files by lexical overlap with the
    query and return the top matches.
 
-Gated by ``NUVEL_MEMORY_PRELOAD`` (default on). Set to ``0`` to fall back to
+Gated by ``SAZON_MEMORY_PRELOAD`` (default on). Set to ``0`` to fall back to
 the legacy whole-file injection in ``state/memory.load_all_memory``.
 """
 
@@ -27,8 +27,8 @@ from ..state.memory import load_all_memory
 
 logger = logging.getLogger(__name__)
 
-ENV_PRELOAD = "NUVEL_MEMORY_PRELOAD"
-ENV_TOP_K = "NUVEL_MEMORY_PRELOAD_TOP_K"
+ENV_PRELOAD = "SAZON_MEMORY_PRELOAD"
+ENV_TOP_K = "SAZON_MEMORY_PRELOAD_TOP_K"
 DEFAULT_TOP_K = 5
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")

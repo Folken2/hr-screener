@@ -2,7 +2,6 @@
 name: sazon-screener-flow
 description: "Complete candidate screening flow for Grupo Sazón delivery driver hiring. 7-stage conversation with validation, disqualification gates, and structured output."
 version: 1.4.0
-author: Mark Folken
 ---
 
 # Sazón Screener — Screening Process Skill

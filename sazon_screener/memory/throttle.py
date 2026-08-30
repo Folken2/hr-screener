@@ -8,11 +8,11 @@ the first is still in flight. ``try_claim`` guards against that with two
 limits kept in session state, keyed per fork type:
 
 * a **cooldown window** between consecutive runs of the same fork type
-  (``NUVEL_MEMORY_FORK_COOLDOWN`` seconds, default 120), and
+  (``SAZON_MEMORY_FORK_COOLDOWN`` seconds, default 120), and
 * a **per-session cap** as a runaway-loop safety valve
-  (``NUVEL_MEMORY_FORK_CAP``, default 50).
+  (``SAZON_MEMORY_FORK_CAP``, default 50).
 
-Set ``NUVEL_MEMORY_FORK_COOLDOWN=0`` to disable the cooldown (the cap still
+Set ``SAZON_MEMORY_FORK_COOLDOWN=0`` to disable the cooldown (the cap still
 applies) — handy for tests that want every-turn behavior.
 """
 
@@ -22,10 +22,10 @@ import os
 import time
 from typing import Any
 
-STATE_KEY = "_nuvel_fork_throttle"
+STATE_KEY = "_sazon_fork_throttle"
 
-ENV_COOLDOWN = "NUVEL_MEMORY_FORK_COOLDOWN"
-ENV_CAP = "NUVEL_MEMORY_FORK_CAP"
+ENV_COOLDOWN = "SAZON_MEMORY_FORK_COOLDOWN"
+ENV_CAP = "SAZON_MEMORY_FORK_CAP"
 
 DEFAULT_COOLDOWN_SECONDS = 120.0
 DEFAULT_PER_SESSION_CAP = 50

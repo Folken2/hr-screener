@@ -24,17 +24,17 @@ from sazon_screener.tools.schedule_followup import schedule_followup  # noqa: E4
 
 @pytest.fixture(autouse=True)
 def _isolated_cron_dir(tmp_path, monkeypatch):
-    """Point the job store at a temp dir so tests never touch ~/.nuvel/cron."""
-    monkeypatch.setenv("NUVEL_CRON_DIR", str(tmp_path / "cron"))
-    monkeypatch.delenv("NUVEL_CRON_RUNNING", raising=False)
-    monkeypatch.delenv("NUVEL_CRON_HITL_CREATE", raising=False)
+    """Point the job store at a temp dir so tests never touch ~/.sazon/cron."""
+    monkeypatch.setenv("SAZON_CRON_DIR", str(tmp_path / "cron"))
+    monkeypatch.delenv("SAZON_CRON_RUNNING", raising=False)
+    monkeypatch.delenv("SAZON_CRON_HITL_CREATE", raising=False)
 
 
 class TestSchedulerStartup:
     """The tick loop must actually start when the app boots."""
 
     def test_scheduler_runs_after_app_startup_when_enabled(self, monkeypatch):
-        monkeypatch.setenv("NUVEL_CRON_ENABLED", "1")
+        monkeypatch.setenv("SAZON_CRON_ENABLED", "1")
         monkeypatch.setenv("DEV_MODE", "true")
         monkeypatch.setenv("STREAMING_ENABLED", "false")
         from run_adk import build_app
@@ -48,7 +48,7 @@ class TestSchedulerStartup:
         assert not scheduler.is_running(), "scheduler must stop on shutdown"
 
     def test_scheduler_stays_off_when_not_enabled(self, monkeypatch):
-        monkeypatch.delenv("NUVEL_CRON_ENABLED", raising=False)
+        monkeypatch.delenv("SAZON_CRON_ENABLED", raising=False)
         monkeypatch.setenv("DEV_MODE", "true")
         monkeypatch.setenv("STREAMING_ENABLED", "false")
         from run_adk import build_app

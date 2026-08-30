@@ -65,12 +65,12 @@ recordings = RecordingsPlugin()
 replay = ReplayPlugin()
 skill_curator = SkillCuratorPlugin()
 # Owns the fire-and-forget lifecycle for the memory review fork and drains
-# in-flight judge runs at shutdown. No-op until NUVEL_MEMORY_REVIEW_FORK=1.
+# in-flight judge runs at shutdown. No-op until SAZON_MEMORY_REVIEW_FORK=1.
 sibling_runner = SIBLING_RUNNER
 
 # Ordered list of dotted paths for get_fast_api_app(extra_plugins=...).
 # skill_curator is intentionally last — it observes the trajectory built by
-# every plugin/agent above. Opt-in via NUVEL_SKILL_CURATOR=1; otherwise it
+# every plugin/agent above. Opt-in via SAZON_SKILL_CURATOR=1; otherwise it
 # no-ops, so it's always safe to leave in the chain.
 PLUGIN_PATHS = [
     "sazon_screener.plugins.memory",

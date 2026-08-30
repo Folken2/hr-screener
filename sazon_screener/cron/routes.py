@@ -23,7 +23,7 @@ class CreateJobRequest(BaseModel):
     delivery: str = "local"
     origin: Optional[dict[str, Any]] = None
     # Declared env-var names the job may read. Enforced only when
-    # NUVEL_CRON_SCOPE_SECRETS=1; None = full env (back-compat).
+    # SAZON_CRON_SCOPE_SECRETS=1; None = full env (back-compat).
     secrets: Optional[list[str]] = None
 
 

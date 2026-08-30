@@ -1,5 +1,5 @@
 """
-Periodic memory consolidation — Nuvel's store-agnostic "dream" pass.
+Periodic memory consolidation — a store-agnostic "dream" pass.
 
 The store-agnostic equivalent of a server-side profile-generation pass: it
 reviews a user's accumulated raw memories, dedupes exact-text duplicates,
@@ -10,8 +10,8 @@ maps a prompt to a JSON string) plus embeddings + cosine similarity.
 
 Runs off the same lightweight scheduler pattern the cron subsystem uses
 (``start_consolidation_scheduler`` / ``stop_consolidation_scheduler``), gated
-by ``NUVEL_MEMORY_CONSOLIDATION=1`` and paced by
-``NUVEL_MEMORY_CONSOLIDATION_INTERVAL`` seconds (default daily). The FastAPI
+by ``SAZON_MEMORY_CONSOLIDATION=1`` and paced by
+``SAZON_MEMORY_CONSOLIDATION_INTERVAL`` seconds (default daily). The FastAPI
 lifespan in ``run_adk.py`` starts it, mirroring the cron scheduler.
 
 The dedupe/reconcile core is pure and dependency-free so it is directly
@@ -32,9 +32,9 @@ from . import profile as _profile
 
 logger = logging.getLogger(__name__)
 
-ENV_ENABLED = "NUVEL_MEMORY_CONSOLIDATION"
-ENV_INTERVAL = "NUVEL_MEMORY_CONSOLIDATION_INTERVAL"
-ENV_SIM_THRESHOLD = "NUVEL_MEMORY_CONSOLIDATION_SIM"
+ENV_ENABLED = "SAZON_MEMORY_CONSOLIDATION"
+ENV_INTERVAL = "SAZON_MEMORY_CONSOLIDATION_INTERVAL"
+ENV_SIM_THRESHOLD = "SAZON_MEMORY_CONSOLIDATION_SIM"
 
 DEFAULT_INTERVAL_SECONDS = 24 * 3600.0
 DEFAULT_SIM_THRESHOLD = 0.92
@@ -383,7 +383,7 @@ def start_consolidation_scheduler(
     model wiring; deployments override it to enumerate users / wire the LLM.
     """
     if not is_enabled():
-        logger.info("consolidation: NUVEL_MEMORY_CONSOLIDATION unset — disabled")
+        logger.info("consolidation: SAZON_MEMORY_CONSOLIDATION unset — disabled")
         return
     if _HANDLE.task is not None and not _HANDLE.task.done():
         return

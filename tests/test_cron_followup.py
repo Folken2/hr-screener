@@ -23,7 +23,7 @@ from sazon_screener.tools.schedule_followup import schedule_followup  # noqa: E4
 
 @pytest.fixture(autouse=True)
 def _isolated_cron_dir(tmp_path, monkeypatch):
-    monkeypatch.setenv("NUVEL_CRON_DIR", str(tmp_path / "cron"))
+    monkeypatch.setenv("SAZON_CRON_DIR", str(tmp_path / "cron"))
 
 
 class TestOriginFromSessionId:

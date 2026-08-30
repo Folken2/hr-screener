@@ -6,10 +6,10 @@ the `/personality` slash command, no rebuild required.
 
 ## How to use
 
-1. Copy any example file into `~/.nuvel/personalities/`:
+1. Copy any example file into `~/.sazon/personalities/`:
    ```
-   mkdir -p ~/.nuvel/personalities
-   cp gateways/personalities_examples/concise.md ~/.nuvel/personalities/
+   mkdir -p ~/.sazon/personalities
+   cp gateways/personalities_examples/concise.md ~/.sazon/personalities/
    ```
 2. From any gateway (CLI / Slack / Telegram / Teams), run:
    ```

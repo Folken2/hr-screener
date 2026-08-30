@@ -2,7 +2,7 @@
 
 All writes go through ``os.replace`` on a sibling temp file so an
 interrupted write never corrupts ``jobs.json``. The directory is
-configurable via ``NUVEL_CRON_DIR`` (default ``~/.nuvel/cron``).
+configurable via ``SAZON_CRON_DIR`` (default ``~/.sazon/cron``).
 
 Schema (per job, all timestamps are ISO-8601 UTC):
 
@@ -40,7 +40,7 @@ logger = logging.getLogger(__name__)
 
 
 def cron_dir() -> Path:
-    return Path(os.path.expanduser(os.environ.get("NUVEL_CRON_DIR", "~/.nuvel/cron")))
+    return Path(os.path.expanduser(os.environ.get("SAZON_CRON_DIR", "~/.sazon/cron")))
 
 
 def jobs_file() -> Path:

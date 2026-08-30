@@ -9,7 +9,7 @@ Runs every 60s. On each tick:
    the final response, write it to the output file, deliver per the
    job's ``delivery`` field, and persist updated metadata.
 
-The scheduler is opt-in: ``NUVEL_CRON_ENABLED=1`` to start it. The
+The scheduler is opt-in: ``SAZON_CRON_ENABLED=1`` to start it. The
 FastAPI lifespan in ``run_adk.py`` is responsible for calling
 :func:`start_scheduler`.
 """
@@ -27,12 +27,12 @@ from . import storage
 from .delivery import deliver, is_silent, strip_silent
 from .isolation import cron_isolation
 from .schedule import compute_next_run, parse_schedule
-from .service import NUVEL_CRON_RUNNING_ENV, get_service
+from .service import SAZON_CRON_RUNNING_ENV, get_service
 
 logger = logging.getLogger(__name__)
 
-ENV_ENABLED = "NUVEL_CRON_ENABLED"
-ENV_TICK_SECONDS = "NUVEL_CRON_TICK_SECONDS"
+ENV_ENABLED = "SAZON_CRON_ENABLED"
+ENV_TICK_SECONDS = "SAZON_CRON_TICK_SECONDS"
 DEFAULT_TICK_SECONDS = 60.0
 
 
@@ -77,8 +77,8 @@ async def run_one_job(
 
     # Recursion guard, for out-of-process children (in-process tools read
     # the isolation ContextVar installed below).
-    prev = os.environ.get(NUVEL_CRON_RUNNING_ENV)
-    os.environ[NUVEL_CRON_RUNNING_ENV] = "1"
+    prev = os.environ.get(SAZON_CRON_RUNNING_ENV)
+    os.environ[SAZON_CRON_RUNNING_ENV] = "1"
     try:
         # Install the isolation scope (headless flag + scoped secrets) for the
         # duration of the run. The ContextVars propagate through the awaited
@@ -94,9 +94,9 @@ async def run_one_job(
             job["last_error"] = None
     finally:
         if prev is None:
-            os.environ.pop(NUVEL_CRON_RUNNING_ENV, None)
+            os.environ.pop(SAZON_CRON_RUNNING_ENV, None)
         else:
-            os.environ[NUVEL_CRON_RUNNING_ENV] = prev
+            os.environ[SAZON_CRON_RUNNING_ENV] = prev
 
     # Always write the output file (even on error, for audit).
     try:
@@ -235,7 +235,7 @@ def is_running() -> bool:
 def start_scheduler(invoker: RunnerInvoker) -> None:
     """Kick off the background tick loop. No-op if already running or disabled."""
     if not is_enabled():
-        logger.info("cron: NUVEL_CRON_ENABLED unset — scheduler disabled")
+        logger.info("cron: SAZON_CRON_ENABLED unset — scheduler disabled")
         return
     if _HANDLE.task is not None and not _HANDLE.task.done():
         return

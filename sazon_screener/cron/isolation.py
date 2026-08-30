@@ -9,11 +9,11 @@ job's invocation and reset on exit:
    cron run (which ``job_id``). Consulted by the headless-policy
    ``before_tool_callback`` (``plugins/cron_isolation_plugin.py``).
 2. **secret scope** — the env-var names the job's manifest declared. When secret
-   scoping is enabled (``NUVEL_CRON_SCOPE_SECRETS=1``), only these are visible to
+   scoping is enabled (``SAZON_CRON_SCOPE_SECRETS=1``), only these are visible to
    the run via :func:`active_cron_env`; everything else is masked. This is the
    blast-radius boundary — a routine can't read a secret it didn't declare.
 3. **headless flag** — no user is present, so tool approvals follow
-   ``NUVEL_CRON_HEADLESS_POLICY`` instead of prompting.
+   ``SAZON_CRON_HEADLESS_POLICY`` instead of prompting.
 
 Everything here is opt-in and defaults to the pre-existing (unscoped, full-env)
 behavior, so generated agents that don't set these env vars are unaffected.
@@ -33,9 +33,9 @@ from dataclasses import dataclass
 
 # ── env flags ────────────────────────────────────────────────────────
 
-ENV_SCOPE_SECRETS = "NUVEL_CRON_SCOPE_SECRETS"
-ENV_HEADLESS_POLICY = "NUVEL_CRON_HEADLESS_POLICY"
-ENV_SHELL_TOOLS = "NUVEL_CRON_SHELL_TOOLS"
+ENV_SCOPE_SECRETS = "SAZON_CRON_SCOPE_SECRETS"
+ENV_HEADLESS_POLICY = "SAZON_CRON_HEADLESS_POLICY"
+ENV_SHELL_TOOLS = "SAZON_CRON_SHELL_TOOLS"
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -44,7 +44,7 @@ _VALID_POLICIES = {"allow-shell", "deny-all", "allow-all"}
 
 # Tool names treated as "shell/bin" — they run inside the isolated cron scope,
 # so they're auto-allowed under the default headless policy. Names are matched
-# case-insensitively. Override the set with ``NUVEL_CRON_SHELL_TOOLS`` (a
+# case-insensitively. Override the set with ``SAZON_CRON_SHELL_TOOLS`` (a
 # comma-separated list) to match a generated agent's actual shell tool.
 DEFAULT_SHELL_TOOLS = frozenset(
     {
@@ -70,7 +70,7 @@ def _truthy(name: str, *, default: bool = False) -> bool:
 
 
 def scope_secrets_enabled() -> bool:
-    """True when ``NUVEL_CRON_SCOPE_SECRETS`` opts into secret scoping."""
+    """True when ``SAZON_CRON_SCOPE_SECRETS`` opts into secret scoping."""
     return _truthy(ENV_SCOPE_SECRETS, default=False)
 
 
@@ -108,13 +108,13 @@ class CronRun:
 
 
 _cron_run: contextvars.ContextVar[CronRun | None] = contextvars.ContextVar(
-    "nuvel_cron_run", default=None
+    "sazon_cron_run", default=None
 )
 _secret_scope: contextvars.ContextVar[frozenset[str] | None] = (
-    contextvars.ContextVar("nuvel_cron_secret_scope", default=None)
+    contextvars.ContextVar("sazon_cron_secret_scope", default=None)
 )
 _headless: contextvars.ContextVar[bool] = contextvars.ContextVar(
-    "nuvel_cron_headless", default=False
+    "sazon_cron_headless", default=False
 )
 
 

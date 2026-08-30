@@ -4,7 +4,7 @@ Mounted on the agent's own FastAPI app so there is a single server to run,
 deploy, and monitor — the dashboard lives next to the agent that produces
 the data, behind the same ``API_KEY`` middleware as the rest of the surface.
 
-``nuvel dashboard`` remains a separate local tool for raw trace inspection.
+The JSONL traces on disk remain available for raw, offline inspection.
 """
 
 from __future__ import annotations

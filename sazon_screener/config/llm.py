@@ -21,7 +21,7 @@ litellm.drop_params = True
 _OPENROUTER_HEADERS = {
     "HTTP-Referer": os.getenv(
         "OPENROUTER_REFERER",
-        "https://github.com/markfolken/sazon-screener",
+        "https://github.com/your-org/sazon-screener",
     ),
     "X-Title": os.getenv("OPENROUTER_TITLE", "sazon-screener"),
 }

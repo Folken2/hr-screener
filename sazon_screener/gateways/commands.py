@@ -30,11 +30,11 @@ logger = logging.getLogger(__name__)
 # --- Personalities (lightweight runtime overlays) ---------------------------
 #
 # Cousin of the heavier ``--persona`` build-time SOUL.md system. A personality
-# is a plain markdown file at ``~/.nuvel/personalities/<name>.md`` whose body
+# is a plain markdown file at ``~/.sazon/personalities/<name>.md`` whose body
 # is prepended to the user message as a system-style preamble. Active
 # personality is tracked per ``session_id`` in-process — no DB.
 
-PERSONALITIES_DIR = Path(os.path.expanduser("~/.nuvel/personalities"))
+PERSONALITIES_DIR = Path(os.path.expanduser("~/.sazon/personalities"))
 
 # session_id -> personality name (lowercase, no extension)
 _ACTIVE_PERSONALITIES: dict[str, str] = {}
@@ -356,7 +356,7 @@ async def _cmd_stop(ctx: CommandContext) -> CommandResult:
 @command(
     "/personality",
     "/persona",
-    help="List/set a personality overlay (~/.nuvel/personalities/<name>.md)",
+    help="List/set a personality overlay (~/.sazon/personalities/<name>.md)",
 )
 async def _cmd_personality(ctx: CommandContext) -> CommandResult:
     arg = (ctx.text or "").strip()
