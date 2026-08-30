@@ -7,7 +7,7 @@ uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
 cp .env.example .env  # add OPENROUTER_API_KEY
 DEV_MODE=true python run_adk.py             # agent on :8000
 ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
-# analytics dashboard: http://localhost:8000/analytics
+nuvel dashboard                             # trace dashboard on :8765
 ```
 
 ## Project rules
@@ -23,6 +23,7 @@ ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
 
 - **ADK SkillToolset bug**: skill dir name must exactly match `name` in `SKILL.md` frontmatter or the toolset is silently skipped every turn
 - **No LiteLLM caching**: fresh model call on every turn unless the agent's context window plugin caches it
+- **`nuvel doctor`** before debugging mysterious import/routing issues
 - **Voice requires `GOOGLE_API_KEY`** (not OpenRouter) — Gemini Live API talks to Google directly
 - **Cron needs `run_adk.py`**: the tick loop starts from its FastAPI lifespan, so `adk web` stores jobs but never fires them. Startup hooks must go in the lifespan — ADK installs its own, which makes `@app.on_event` a silent no-op
 - **Follow-ups need a shared session store**: without `SESSION_SERVICE_URI`, the UI and the runner build separate in-memory stores and a follow-up resumes an empty conversation
@@ -33,7 +34,7 @@ ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
 python -m pytest tests/ -v                      # replay mode (free)
 .venv/bin/python run_convo_eval.py 03-dq         # single eval scenario
 .venv/bin/python run_convo_eval.py               # all 10 scenarios
-jq 'select(.event == "error")' traces/*.jsonl    # recent errors from last run
+nuvel traces errors --recent 10                  # recent errors from last run
 ```
 
 ## File map

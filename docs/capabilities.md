@@ -84,8 +84,24 @@ Every interaction is recorded by `TracePlugin` as structured JSONL — user mess
 requests with latency and token counts, tool calls with duration, errors, lifecycle events.
 Files land in `./traces/` automatically; `TRACE_DIR` moves them.
 
+A local dashboard and CLI read those files directly (`nuvel-cli`, pinned in
+`requirements.txt`):
+
 ```bash
-ls traces/                                        # one file per run
+nuvel dashboard                                   # web dashboard, port 8765
+nuvel dashboard --port 8765 --source ./traces     # custom port or source
+nuvel dashboard --demo                            # bundled demo data
+
+nuvel traces list                # all runs
+nuvel traces show <id>           # full event timeline
+nuvel traces stats               # aggregate stats per agent
+nuvel traces errors --recent 10  # tail recent errors
+```
+
+It auto-discovers `./traces/` and `$TRACE_DIR`; pass `--source` for custom paths. The files
+are plain JSONL, so nothing depends on that tool being present:
+
+```bash
 jq 'select(.event == "error")' traces/*.jsonl     # recent errors
 jq -s 'map(.usage.total_tokens // 0) | add' traces/*.jsonl   # token total
 ```

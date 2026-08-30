@@ -15,7 +15,7 @@ sazon-screener/
 ├── Dockerfile                    # Railway deployment
 ├── railway.json                  # Railway config (health at /health, docker build)
 ├── .env.example                  # OPENROUTER_API_KEY, DEV_MODE, TELEGRAM_*, …
-├── requirements.txt              # google-adk, litellm, fastapi, sqlalchemy
+├── requirements.txt              # google-adk, litellm, fastapi, sqlalchemy, nuvel-cli (traces)
 │
 ├── sazon_screener/
 │   ├── agent.py                  # LlmAgent + LazySkillToolset + guardrail callbacks
@@ -55,6 +55,9 @@ DEV_MODE=true python run_adk.py
 
 # Same server, plus ADK's web UI at /dev-ui/
 ADK_WEB=true DEV_MODE=true python run_adk.py
+
+# Trace dashboard (separate terminal)
+nuvel dashboard
 ```
 
 ## Key architecture decisions
@@ -65,7 +68,7 @@ ADK_WEB=true DEV_MODE=true python run_adk.py
 - **Prompt vs Skill separation** — identity lives in `instructions.py`, screening flow in `SKILL.md`. Skills hot-reload on mtime change.
 - **Skill directory name MUST match SKILL.md frontmatter `name`** — ADK SkillToolset requirement. Off by one char → silent no-load.
 - **JSON files for output** — right amount for demo scale. `save_screening_result` is the swap boundary.
-- **TracePlugin** writes JSONL to `./traces/` — read them with `jq`; conversation rollups feed `/analytics`.
+- **TracePlugin** writes JSONL to `./traces/` — browsable via `nuvel dashboard` or `nuvel traces`, or with `jq`.
 
 ## Common commands
 
@@ -82,8 +85,12 @@ python -m pytest tests/ -v
 # Record golden conversation (requires OPENROUTER_API_KEY)
 RECORD=true python -m pytest tests/test_agent.py -v -k test_golden_greeting
 
-# Recent errors from the last run
-jq 'select(.event == "error")' traces/*.jsonl
+# Diagnose install
+nuvel doctor
+
+# Trace dashboard
+nuvel dashboard
+nuvel traces list
 
 # Screening analytics (text or HTML)
 python -m sazon_screener.analytics.report

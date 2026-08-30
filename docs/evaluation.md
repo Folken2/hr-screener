@@ -13,6 +13,12 @@ automated test suite that runs without a model.
 
 Score the generated traces afterwards:
 
+```bash
+nuvel eval score        # score all discovered traces; writes scored.jsonl
+nuvel eval report       # per-agent summary with averages
+nuvel eval worst -n 5   # worst-scoring runs
+```
+
 
 ## Scenarios and results
 
