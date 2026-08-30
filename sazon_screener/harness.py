@@ -14,7 +14,7 @@ Configuration is read from environment variables:
     ARTIFACT_STORAGE_DIR    Fallback disk root when ARTIFACT_SERVICE_URI is
                             unset in prod (default: /data/artifacts).
 
-Everything that builds a Runner — the gateway state-injection block, the
+Everything that builds a Runner — the HTTP app, the
 streaming entrypoint, and the cron fallback — should go through
 ``AgentHarness.build_runner()`` so session/artifact/plugin wiring only
 lives in one place.

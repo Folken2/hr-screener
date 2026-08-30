@@ -7,7 +7,7 @@ destination. Honors the ``[SILENT]`` prefix as a "skip delivery" signal
 Supported delivery strings:
 
 * ``local``                — file-only, no message sent.
-* ``origin``               — re-use the gateway path the job was created from.
+* ``origin``               — re-use the channel the job was created from.
 * ``slack:<channel>``      — direct to a specific Slack channel via Composio.
 """
 
@@ -51,14 +51,26 @@ def wrap_response(name: str, output: str) -> str:
     )
 
 
+def _composio_client():
+    """Composio client for Slack delivery.
+
+    Raises at construction if COMPOSIO_API_KEY is unset, so a
+    misconfiguration fails loudly rather than silently at delivery time.
+    """
+    import os
+
+    from composio import Composio
+
+    api_key = os.environ.get("COMPOSIO_API_KEY")
+    if not api_key:
+        raise RuntimeError("COMPOSIO_API_KEY is required for Slack delivery.")
+    return Composio(api_key=api_key)
+
+
 async def _send_slack(channel: str, text: str) -> None:
     """Direct Slack send using Composio. Best-effort; logs on failure."""
     import asyncio
-    try:
-        from sazon_screener.gateways._common import get_composio_client
-    except Exception as exc:
-        raise RuntimeError("slack delivery requires the gateway-base overlay") from exc
-    client = get_composio_client()
+    client = _composio_client()
     await asyncio.to_thread(
         client.tools.execute,
         "SLACKBOT_SEND_MESSAGE",

@@ -277,52 +277,20 @@ def session_for_job(
 def make_default_invoker(
     *, runner: Any, app_name: str, user_id: str = "cron"
 ) -> RunnerInvoker:
-    """Build an invoker that runs the prompt in a fresh per-job session.
+    """Build an invoker that runs a job's prompt through the agent.
 
-    The invoker delegates to ``gateways._common.invoke_agent`` if available;
-    otherwise it falls back to a minimal direct ``runner.run_async`` call.
+    Resumes the conversation the job was scheduled from when it recorded
+    one; otherwise runs in a fresh per-job session.
     """
     async def _invoker(job_id: str, prompt: str) -> str:
-        # Resume the originating conversation when the job recorded one.
+        from sazon_screener.invocation import ensure_session, invoke_agent
+
         job = get_service().get_job(job_id) or {"id": job_id}
         run_user_id, session_id = session_for_job(job, default_user_id=user_id)
-        try:
-            from sazon_screener.gateways._common import (
-                ensure_session, invoke_agent,
-            )
-            await ensure_session(
-                runner.session_service, app_name, run_user_id, session_id,
-            )
-            reply = await invoke_agent(runner, run_user_id, session_id, prompt)
-            return reply.text
-        except ImportError:
-            # Gateway-base overlay not active; fall back to direct ADK runner.
-            from google.genai import types as genai_types  # type: ignore[import-not-found]
-            try:
-                existing = await runner.session_service.get_session(
-                    app_name=app_name, user_id=run_user_id, session_id=session_id,
-                )
-                if existing is None:
-                    await runner.session_service.create_session(
-                        app_name=app_name, user_id=run_user_id,
-                        session_id=session_id, state={},
-                    )
-            except Exception:
-                pass
-            new_message = genai_types.Content(
-                role="user", parts=[genai_types.Part(text=prompt)],
-            )
-            texts: list[str] = []
-            async for event in runner.run_async(
-                user_id=run_user_id, session_id=session_id, new_message=new_message,
-            ):
-                if getattr(event, "author", None) == "user":
-                    continue
-                content = getattr(event, "content", None)
-                for part in (getattr(content, "parts", None) or []):
-                    piece = getattr(part, "text", None)
-                    if piece:
-                        texts.append(piece)
-            return texts[-1] if texts else ""
+        await ensure_session(
+            runner.session_service, app_name, run_user_id, session_id,
+        )
+        reply = await invoke_agent(runner, run_user_id, session_id, prompt)
+        return reply.text
 
     return _invoker

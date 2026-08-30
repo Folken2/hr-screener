@@ -1,7 +1,8 @@
-"""Shared helpers for in-process messaging gateways.
+"""Running the agent for a session, outside an HTTP request.
 
-Session-key composition, agent invocation and session bootstrap, used by the
-Slack overlay and by the cron scheduler/delivery path.
+Session bootstrap and a single-turn invocation helper, used by the cron
+scheduler when it wakes a scheduled follow-up, plus the mapping from a
+session id back to the conversation it came from.
 """
 
 from __future__ import annotations
@@ -35,34 +36,12 @@ class AgentReply:
     attachments: list[OutboundAttachment] = field(default_factory=list)
 
 
-def session_key(platform: str, payload: dict[str, Any]) -> tuple[str, str]:
-    """Compose (user_id, session_id) for an inbound platform event.
-
-    See spec §6 for the policy table. Hybrid: thread-scoped in channels,
-    user-scoped in DMs.
-
-    Raises:
-        ValueError: if `platform` is unknown.
-    """
-    if platform == "slack":
-        team = payload.get("team_id") or payload.get("team", "unknown")
-        user = payload.get("user", "anonymous")
-        channel = payload.get("channel", "unknown")
-        is_dm = payload.get("channel_type") == "im" or str(channel).startswith("D")
-        if is_dm:
-            return f"slack:{team}:{user}", f"slack:dm:{team}:{channel}"
-        thread = payload.get("thread_ts") or payload.get("ts")
-        return f"slack:{team}:{user}", f"slack:thread:{team}:{channel}:{thread}"
-
-    raise ValueError(f"Unknown platform: {platform!r}")
-
-
 def origin_from_session_id(session_id: str) -> dict[str, Any] | None:
     """Invert :func:`session_key`: recover delivery metadata from a session id.
 
     A scheduled job stores this so a later, unattended run can be delivered
     back to the conversation it was created in. Returns ``None`` for session
-    ids that did not come from a gateway (e.g. ``cron:...``), in which case
+    ids that did not come from a conversation (e.g. ``cron:...``), in which case
     the job simply has no origin to deliver to.
     """
     parts = (session_id or "").split(":")
@@ -150,7 +129,7 @@ async def invoke_agent(
         delta = getattr(actions, "artifact_delta", None) or {}
         if delta and artifact_service is None:
             logger.info(
-                "Gateway: agent emitted %d artifact(s) but no artifact_service is configured; skipping.",
+                "agent emitted %d artifact(s) but no artifact_service is configured; skipping.",
                 len(delta),
             )
             continue
@@ -164,7 +143,7 @@ async def invoke_agent(
                     version=version,
                 )
             except Exception:
-                logger.exception("Gateway: load_artifact failed for %s@%s", filename, version)
+                logger.exception("load_artifact failed for %s@%s", filename, version)
                 continue
             if loaded is None:
                 continue
@@ -191,17 +170,3 @@ async def invoke_agent(
         text=texts[-1] if texts else "Agent did not return text.",
         attachments=out_attachments,
     )
-
-
-def get_composio_client():
-    """Lazy import: only used when the Slack overlay is active.
-
-    Raises RuntimeError at construction time if COMPOSIO_API_KEY is unset,
-    so misconfiguration fails loudly at server startup instead of silently
-    at the first webhook delivery.
-    """
-    from composio import Composio
-    api_key = os.environ.get("COMPOSIO_API_KEY")
-    if not api_key:
-        raise RuntimeError("COMPOSIO_API_KEY is required when the Slack gateway is active.")
-    return Composio(api_key=api_key)

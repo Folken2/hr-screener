@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from sazon_screener.cron import scheduler  # noqa: E402
 from sazon_screener.cron.service import get_service  # noqa: E402
-from sazon_screener.gateways._common import origin_from_session_id  # noqa: E402
+from sazon_screener.invocation import origin_from_session_id  # noqa: E402
 from sazon_screener.tools.schedule_followup import schedule_followup  # noqa: E402
 
 

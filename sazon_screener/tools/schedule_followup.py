@@ -14,7 +14,7 @@ from google.adk.tools import FunctionTool
 
 from ..cron.isolation import active_cron_run
 from ..cron.service import get_service
-from ..gateways._common import origin_from_session_id
+from ..invocation import origin_from_session_id
 
 logger = logging.getLogger(__name__)
 

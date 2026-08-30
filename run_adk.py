@@ -180,7 +180,7 @@ async def _start_cron_scheduler(app: FastAPI) -> None:
 
     if not cron_scheduler.is_enabled():
         return
-    # Reuse the gateway runner if a gateway already built one. Otherwise
+    # Reuse the app's runner if one was already built. Otherwise
     # build one via AgentHarness (the singleton) so it shares the same
     # session/artifact services and plugin chain as everything else.
     if not getattr(app.state, "runner", None):
@@ -340,7 +340,7 @@ def build_app() -> FastAPI:
     from sazon_screener.agent import root_agent as _root
     from sazon_screener.harness import AgentHarness
     # AgentHarness is the one place session/artifact services and
-    # plugins are built; the gateway runner shares it with the
+    # plugins are built; the HTTP runner shares it with the
     # cron fallback runner (see below) since it's a singleton.
     _harness = AgentHarness.get(app.state.app_name)
     app.state.runner = _harness.build_runner(agent=_root)
