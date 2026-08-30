@@ -176,3 +176,42 @@ class TestSingleSchedulingTool:
         assert "cronjob" not in names, (
             "the agent still has a second, overlapping scheduling tool"
         )
+
+
+class TestVoiceAndDevUICoexist:
+    """Voice is demoed through the dev UI, so streaming mode must serve both.
+
+    The streaming branch used to build a bare FastAPI app, so /dev-ui/ was
+    404 whenever STREAMING_ENABLED=true — voice worked only through the raw
+    WebSocket client or a separate `adk web` process.
+    """
+
+    def test_streaming_mode_still_serves_the_dev_ui(self, monkeypatch):
+        monkeypatch.setenv("STREAMING_ENABLED", "true")
+        monkeypatch.setenv("ADK_WEB", "true")
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("GOOGLE_API_KEY", "test-key-not-used-at-boot")
+        from run_adk import build_app
+
+        with TestClient(build_app()) as client:
+            assert client.get("/dev-ui/").status_code == 200
+
+    def test_streaming_mode_mounts_the_voice_websocket(self, monkeypatch):
+        monkeypatch.setenv("STREAMING_ENABLED", "true")
+        monkeypatch.setenv("ADK_WEB", "true")
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("GOOGLE_API_KEY", "test-key-not-used-at-boot")
+        from run_adk import build_app
+
+        app = build_app()
+        paths = {getattr(r, "path", "") for r in app.routes}
+        assert "/ws/{user_id}/{session_id}" in paths
+        assert any(getattr(r, "path", "") == "/static" for r in app.routes)
+
+    def test_text_mode_has_no_voice_websocket(self, monkeypatch):
+        monkeypatch.setenv("STREAMING_ENABLED", "false")
+        monkeypatch.setenv("DEV_MODE", "true")
+        from run_adk import build_app
+
+        paths = {getattr(r, "path", "") for r in build_app().routes}
+        assert "/ws/{user_id}/{session_id}" not in paths

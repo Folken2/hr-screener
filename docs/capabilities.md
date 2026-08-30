@@ -26,17 +26,21 @@ GOOGLE_API_KEY=your_google_ai_studio_key
 ```
 
 ```bash
-STREAMING_ENABLED=true DEV_MODE=true python run_adk.py
+STREAMING_ENABLED=true ADK_WEB=true DEV_MODE=true python run_adk.py
 ```
 
-Then open http://localhost:8000/static/test_client.html in Chrome and allow mic access.
-Audio is PCM 16 kHz in / 24 kHz out, handled by the bundled test client.
+Open http://localhost:8000/dev-ui/, pick `sazon_screener`, and use the **microphone**
+button — the same UI used for text screenings. Audio is PCM 16 kHz in / 24 kHz out.
 
-**Voice and text are mutually exclusive.** `STREAMING_ENABLED=true` swaps the root model to a
+`static/test_client.html` is a bare WebSocket client against `/ws/{user_id}/{session_id}`,
+kept for debugging the raw stream (it prints events and plays the audio queue itself). The
+dev UI is the normal way in.
+
+**Speaking works; typing does not.** `STREAMING_ENABLED=true` swaps the root model to a
 Gemini Live model, because `LiteLlm` has no `connect()` and `run_live()` raises on an
-OpenRouter model. Live models don't serve `generateContent`, so while the flag is set, text
-chat — the web UI and `run_convo_eval.py` — returns 404. Unset it for text runs;
-the startup banner prints `STREAMING=True` when it's on. Splitting this into two agent instances
+OpenRouter model. Live models serve `bidiGenerateContent` but not `generateContent` — so the
+dev UI's mic works while its text box returns 404, and so does `run_convo_eval.py`. Unset the
+flag for text runs; the startup banner prints `STREAMING=True` when it's on. Splitting this into two agent instances
 (text on `FAST_MODEL`, live on `LIVE_MODEL`) is the real fix.
 
 Model defaults to `gemini-3.1-flash-live-preview`. Live models rotate through preview → GA →

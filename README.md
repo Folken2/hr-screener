@@ -71,14 +71,19 @@ GOOGLE_API_KEY=...
 ```
 
 ```bash
-STREAMING_ENABLED=true DEV_MODE=true python run_adk.py
+STREAMING_ENABLED=true ADK_WEB=true DEV_MODE=true python run_adk.py
 ```
 
-Then open **http://localhost:8000/static/test_client.html** in Chrome and allow the mic.
+Same UI as text: open **http://localhost:8000/dev-ui/**, pick `sazon_screener`, and use the
+**microphone** button. Allow mic access when Chrome asks.
 
-> Voice and text are mutually exclusive: `STREAMING_ENABLED=true` swaps the root model to a
-> Live model, which does not serve text, so the web UI and the eval harness return 404 until
-> you unset it. [Details](docs/capabilities.md#voice-interviews-gemini-live-api).
+> Use the mic, not the text box. `STREAMING_ENABLED=true` swaps the root model to a Live
+> model, which serves audio but not text — so speaking works while *typing* in the dev UI
+> returns 404, as does `run_convo_eval.py`. Unset the flag for text runs.
+> [Details](docs/capabilities.md#voice-interviews-gemini-live-api).
+
+`static/test_client.html` is a bare WebSocket client kept for debugging the raw audio
+stream (PCM 16 kHz in / 24 kHz out); the dev UI is the normal way in.
 
 ### Scheduled follow-ups (optional)
 

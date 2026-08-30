@@ -235,81 +235,35 @@ def build_app() -> FastAPI:
 
     print(f"[ADK] Starting server: PORT={port}, DEV_MODE={dev_mode}, STREAMING={streaming_enabled}")
 
-    if streaming_enabled:
-        # ── Streaming mode: build app manually for WebSocket support ──
-        from fastapi.staticfiles import StaticFiles
-        from google.adk.agents import LlmAgent
-        from sazon_screener.harness import AgentHarness
-        from sazon_screener.streaming import mount_streaming
-        from sazon_screener.agent import root_agent
-        from sazon_screener.config.llm import LIVE_MODEL
+    # One app for both modes. Voice used to build a bare FastAPI app of its
+    # own, which meant /dev-ui/ did not exist while STREAMING_ENABLED=true —
+    # but the dev UI's microphone is how a voice screening is actually run.
+    # Now the ADK app is always the base and the voice WebSocket mounts onto
+    # it, so text and voice share one server, one UI and one plugin chain.
+    from sazon_screener.harness import AgentHarness
 
-        app = FastAPI(title=APP_NAME, lifespan=app_lifespan)
-        app_name = APP_NAME
-        harness = AgentHarness.get(app_name)
-        print(f"[ADK] STREAMING + {'DEV' if dev_mode else 'PRODUCTION'} mode "
-              f"({'in-memory' if dev_mode else 'database'} sessions)")
-
-        # Override model to Gemini for live streaming. Only an LlmAgent root
-        # can be rebuilt this way — a Workflow (or any other BaseAgent) has no
-        # .instruction/.tools/.sub_agents, and its per-node models are set on
-        # the nodes themselves. Stream those roots as-is.
-        if isinstance(root_agent, LlmAgent):
-            live_agent = LlmAgent(
-                model=LIVE_MODEL,
-                name=root_agent.name,
-                description=root_agent.description,
-                instruction=root_agent.instruction,
-                tools=root_agent.tools,
-                sub_agents=root_agent.sub_agents,
-            )
-        else:
-            print(f"[ADK] Root agent is {type(root_agent).__name__}, not LlmAgent — "
-                  f"streaming it as-is (LIVE_MODEL override skipped; set the live "
-                  f"model on the individual nodes if you need it).")
-            live_agent = root_agent
-
-        # Wire OrgMemoryService when a memory DB is configured; None
-        # (markdown fallback) otherwise. Built synchronously here because
-        # main() runs before the event loop starts.
-        import asyncio as _asyncio
-        _mem = _asyncio.run(harness.memory_service())
-        runner = harness.build_runner(agent=live_agent, memory_service=_mem)
-
-        # Mount streaming WebSocket
-        mount_streaming(app, runner, harness.session_service, app_name)
-
-        # Serve test client
-        static_dir = Path(__file__).parent / "static"
-        if static_dir.is_dir():
-            app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
-            print(f"[ADK] Test client: http://0.0.0.0:{port}/static/test_client.html")
-
-    else:
-        # ── Standard mode: use get_fast_api_app, wired via AgentHarness ──
-        from sazon_screener.harness import AgentHarness
-
-        harness = AgentHarness.get(APP_NAME)
-        print(f"[ADK] {'DEVELOPMENT' if dev_mode else 'PRODUCTION'} mode "
-              f"({'in-memory' if dev_mode else 'database'} sessions)")
-        app = get_fast_api_app(
-            lifespan=app_lifespan,
-            agents_dir=agents_dir,
-            session_service_uri=harness.session_service_uri,
-            session_db_kwargs=harness.session_db_kwargs,
-            artifact_service_uri=harness.artifact_service_uri,
-            use_local_storage=not dev_mode,
-            # ADK_WEB=true serves ADK's built-in dev UI at /dev-ui/ from
-            # THIS server — so the UI and the cron scheduler share one
-            # process. (`adk web` runs neither our lifespan nor cron.)
-            web=os.getenv("ADK_WEB", "false").lower() in ("true", "1", "yes"),
-            a2a=False,
-            host="",
-            port=port,
-            url_prefix=None,
-            reload_agents=True,
-            extra_plugins=harness.extra_plugins,
-        )
+    harness = AgentHarness.get(APP_NAME)
+    print(f"[ADK] {'STREAMING + ' if streaming_enabled else ''}"
+          f"{'DEVELOPMENT' if dev_mode else 'PRODUCTION'} mode "
+          f"({'in-memory' if dev_mode else 'database'} sessions)")
+    app = get_fast_api_app(
+        lifespan=app_lifespan,
+        agents_dir=agents_dir,
+        session_service_uri=harness.session_service_uri,
+        session_db_kwargs=harness.session_db_kwargs,
+        artifact_service_uri=harness.artifact_service_uri,
+        use_local_storage=not dev_mode,
+        # ADK_WEB=true serves ADK's built-in dev UI at /dev-ui/ from THIS
+        # server — so the UI, the voice socket and the cron scheduler share
+        # one process. (`adk web` runs neither our lifespan nor cron.)
+        web=os.getenv("ADK_WEB", "false").lower() in ("true", "1", "yes"),
+        a2a=False,
+        host="",
+        port=port,
+        url_prefix=None,
+        reload_agents=True,
+        extra_plugins=harness.extra_plugins,
+    )
 
     app.router.redirect_slashes = False
 
@@ -338,6 +292,21 @@ def build_app() -> FastAPI:
     # cron fallback runner (see below) since it's a singleton.
     _harness = AgentHarness.get(app.state.app_name)
     app.state.runner = _harness.build_runner(agent=_root)
+
+    # ── Voice (Gemini Live) ──────────────────────────────────────────
+    # The dev UI's mic drives ADK's own runner; this WebSocket is the
+    # direct path used by static/test_client.html and any custom client.
+    # `root_agent` already carries LIVE_MODEL when STREAMING_ENABLED=true
+    # (see agent.py), so both share one live-capable agent.
+    if streaming_enabled:
+        from fastapi.staticfiles import StaticFiles
+        from sazon_screener.streaming import mount_streaming
+
+        mount_streaming(app, app.state.runner, _harness.session_service, APP_NAME)
+        static_dir = Path(__file__).parent / "static"
+        if static_dir.is_dir():
+            app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+            print(f"[ADK] Voice: mic in /dev-ui/, raw client at /static/test_client.html")
 
     # ── Analytics dashboard ──────────────────────────────────────────
     # Screening metrics are served by this same app at /analytics rather
