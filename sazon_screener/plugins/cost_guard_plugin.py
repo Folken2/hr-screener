@@ -48,6 +48,11 @@ def _load_pricing(path: Optional[str] = None) -> dict[str, dict[str, float]]:
         return {}
 
 
+# Models already reported as unpriced, so the warning fires once per model
+# rather than on every single LLM call.
+_UNPRICED_WARNED: set[str] = set()
+
+
 def _find_pricing(
     model: str, pricing: dict[str, dict[str, float]]
 ) -> Optional[dict[str, float]]:
@@ -55,6 +60,10 @@ def _find_pricing(
 
     Handles model IDs like 'openrouter/moonshotai/kimi-k2.5' by stripping
     the provider prefix and trying progressively shorter matches.
+
+    A miss is logged once per model: an unpriced model otherwise costs
+    nothing forever — ``cost_usd`` lands in the trace as null and the
+    analytics total quietly under-reports instead of failing.
     """
     if not model:
         return None
@@ -70,6 +79,13 @@ def _find_pricing(
         if candidate in pricing:
             return pricing[candidate]
 
+    if model not in _UNPRICED_WARNED:
+        _UNPRICED_WARNED.add(model)
+        logger.warning(
+            "[CostGuard] No pricing entry for %r — cost will not be tracked "
+            "for this model. Add it to pricing.json.",
+            model,
+        )
     return None
 
 

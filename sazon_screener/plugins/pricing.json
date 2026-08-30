@@ -21,9 +21,17 @@
     "input": 1.25e-06,
     "output": 1e-05
   },
+  "google/gemini-3.1-flash-lite": {
+    "input": 2.5e-07,
+    "output": 1.5e-06
+  },
   "google/gemini-3.1-pro-preview": {
     "input": 2e-06,
     "output": 1.2e-05
+  },
+  "google/gemini-3.7-flash": {
+    "input": 7.5e-07,
+    "output": 3.75e-06
   },
   "moonshotai/kimi-k2.5": {
     "input": 4e-07,
