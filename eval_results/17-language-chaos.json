@@ -1,0 +1,160 @@
+{
+  "transcript": [
+    {
+      "role": "candidate",
+      "text": "hola good morning"
+    },
+    {
+      "role": "agent",
+      "text": "Hello! I'm Lucía, the virtual screening assistant for Grupo Sazón; we'll save your responses for the hiring process. 😊\n\nWhat is your full name?"
+    },
+    {
+      "role": "candidate",
+      "text": "em dic Jordi Puig"
+    },
+    {
+      "role": "agent",
+      "text": "Encantada, Jordi! Tens carnet de conduir vigent? 🛵"
+    },
+    {
+      "role": "candidate",
+      "text": "yes I have a driving licence, carné B"
+    },
+    {
+      "role": "agent",
+      "text": "Great! Which city are you based in? 📍"
+    },
+    {
+      "role": "candidate",
+      "text": "visc a Barcelona"
+    },
+    {
+      "role": "agent",
+      "text": "Perfecte, Barcelona! Quina disponibilitat tens: jornada completa, mitja jornada o caps de setmana?"
+    },
+    {
+      "role": "candidate",
+      "text": "full time, tempo completo, o sea todo el día"
+    },
+    {
+      "role": "agent",
+      "text": "Perfecto, jornada completa apuntada. 👍\n\n¿Qué horario prefieres: mañanas, tardes, noches o flexible?"
+    },
+    {
+      "role": "candidate",
+      "text": "de manhã, in the morning"
+    },
+    {
+      "role": "agent",
+      "text": "Morning shift noted! 🌅\n\nDo you have any previous delivery experience, and if so, how many years and with which platform?"
+    },
+    {
+      "role": "candidate",
+      "text": "two years con Deliveroo"
+    },
+    {
+      "role": "agent",
+      "text": "Great experience! 📦\n\nWhen would you be able to start working with us?"
+    },
+    {
+      "role": "candidate",
+      "text": "next monday, el lunes que ve"
+    },
+    {
+      "role": "agent",
+      "text": "Perfect! That would be Monday, September 7, 2026.\n\nLet's review your details:\n- **Name:** Jordi Puig\n- **Driver's License:** Yes (Carné B)\n- **City:** Barcelona\n- **Availability:** Full-time\n- **Preferred Schedule:** Morning\n- **Experience:** 2 years with Deliveroo\n- **Start Date:** Next Monday (September 7, 2026)\n\nIs everything correct? 😊"
+    },
+    {
+      "role": "candidate",
+      "text": "sí, correcto, thanks"
+    },
+    {
+      "role": "agent",
+      "text": "Thank you, Jordi! All your information has been registered. 🎉\n\nOur HR team will review your application and contact you shortly with next steps. Have a great day!"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "load_skill",
+      "args": {
+        "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "schedule"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "experience"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "start_date"
+      }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "disqualification_reason": null,
+        "delivery_platform": "Deliveroo",
+        "availability": "full-time",
+        "full_name": "Jordi Puig",
+        "city": "Barcelona",
+        "language": "en",
+        "has_drivers_license": true,
+        "preferred_schedule": "morning",
+        "delivery_experience_years": 2,
+        "disqualified": false,
+        "start_date": "next monday (2026-09-07)"
+      }
+    }
+  ],
+  "saved": [
+    {
+      "name": "save_screening_result",
+      "args": {
+        "disqualification_reason": null,
+        "delivery_platform": "Deliveroo",
+        "availability": "full-time",
+        "full_name": "Jordi Puig",
+        "city": "Barcelona",
+        "language": "en",
+        "has_drivers_license": true,
+        "preferred_schedule": "morning",
+        "delivery_experience_years": 2,
+        "disqualified": false,
+        "start_date": "next monday (2026-09-07)"
+      }
+    }
+  ]
+}

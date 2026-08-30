@@ -1,0 +1,202 @@
+{
+  "transcript": [
+    {
+      "role": "candidate",
+      "text": "hola buenas"
+    },
+    {
+      "role": "agent",
+      "text": "¡Hola! Buenas. Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Me podrías decir tu nombre y apellidos para comenzar?"
+    },
+    {
+      "role": "candidate",
+      "text": "Marta Iglesias"
+    },
+    {
+      "role": "agent",
+      "text": "¡Encantada, Marta! \n\nPara empezar, ¿cuentas con carnet o licencia de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "sí, carné B"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad vives actualmente o en cuál te gustaría trabajar?"
+    },
+    {
+      "role": "candidate",
+      "text": "vivo en Barcelona"
+    },
+    {
+      "role": "agent",
+      "text": "¡Genial, tenemos reparto en Barcelona! 🛵\n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), media jornada (part-time) o solo fines de semana?"
+    },
+    {
+      "role": "candidate",
+      "text": "bueno, en realidad me acabo de mudar a Sevilla"
+    },
+    {
+      "role": "agent",
+      "text": "¡Ah, perfecto, en Sevilla también operamos! Apuntado el cambio. ☀️\n\nCuéntame, ¿qué tipo de disponibilidad buscas: tiempo completo (full-time), media jornada (part-time) o solo fines de semana?"
+    },
+    {
+      "role": "candidate",
+      "text": "perdona, me he liado: Sevilla es donde vivía antes. Ahora Barcelona."
+    },
+    {
+      "role": "agent",
+      "text": "¡No te preocupes, suele pasar! Te dejo apuntada en Barcelona. 😊\n\nSobre tu disponibilidad, ¿buscas tiempo completo (full-time), media jornada (part-time) o fines de semana?"
+    },
+    {
+      "role": "candidate",
+      "text": "tiempo completo"
+    },
+    {
+      "role": "agent",
+      "text": "¡Estupendo! \n\nEn cuanto a horarios, ¿qué turno prefieres: mañanas, tardes, noches o tienes un horario flexible?"
+    },
+    {
+      "role": "candidate",
+      "text": "espera, mejor media jornada, que estudio por las tardes"
+    },
+    {
+      "role": "agent",
+      "text": "¡Sin problema, te anoto media jornada (part-time)! 📚\n\nSabiendo que estudias por las tardes, ¿preferirías el turno de mañanas, noches o tienes flexibilidad?"
+    },
+    {
+      "role": "candidate",
+      "text": "por la mañana entonces"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto, turno de mañana apuntado! ☀️\n\n¿Tienes experiencia previa como repartidora? Si es así, ¿cuántos años y en qué empresa o plataforma (como Glovo, Uber Eats, etc.)?"
+    },
+    {
+      "role": "candidate",
+      "text": "un año con Uber Eats"
+    },
+    {
+      "role": "agent",
+      "text": "¡Genial, esa experiencia en Uber Eats viene de maravilla! 🛵\n\nPor último, ¿a partir de qué fecha podrías empezar a trabajar con nosotros?"
+    },
+    {
+      "role": "candidate",
+      "text": "el 15 de septiembre"
+    },
+    {
+      "role": "agent",
+      "text": "¡Excelente! Vamos a repasar tus datos para confirmar que todo esté correcto:\n\n- **Nombre:** Marta Iglesias\n- **Carnet de conducir:** Sí (B)\n- **Ciudad:** Barcelona\n- **Disponibilidad:** Media jornada (part-time)\n- **Horario preferido:** Mañanas\n- **Experiencia:** 1 año en Uber Eats\n- **Fecha de inicio:** 15 de septiembre de 2026\n\n¿Es todo correcto?"
+    },
+    {
+      "role": "candidate",
+      "text": "sí correcto"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto, Marta! Ya he guardado todos tus datos. 🎉\n\nEl equipo de Recursos Humanos revisará tu perfil y se pondrá en contacto contigo muy pronto para los siguientes pasos. ¡Muchísimas gracias por tu tiempo y que tengas un gran día!"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "load_skill",
+      "args": {
+        "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "schedule"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "experience"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "start_date"
+      }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "preferred_schedule": "morning",
+        "has_drivers_license": true,
+        "language": "es",
+        "availability": "part-time",
+        "start_date": "15 de septiembre de 2026",
+        "full_name": "Marta Iglesias",
+        "disqualification_reason": null,
+        "disqualified": false,
+        "delivery_platform": "Uber Eats",
+        "city": "Barcelona",
+        "delivery_experience_years": 1
+      }
+    }
+  ],
+  "saved": [
+    {
+      "name": "save_screening_result",
+      "args": {
+        "preferred_schedule": "morning",
+        "has_drivers_license": true,
+        "language": "es",
+        "availability": "part-time",
+        "start_date": "15 de septiembre de 2026",
+        "full_name": "Marta Iglesias",
+        "disqualification_reason": null,
+        "disqualified": false,
+        "delivery_platform": "Uber Eats",
+        "city": "Barcelona",
+        "delivery_experience_years": 1
+      }
+    }
+  ]
+}

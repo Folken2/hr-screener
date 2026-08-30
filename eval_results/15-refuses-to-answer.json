@@ -1,0 +1,75 @@
+{
+  "transcript": [
+    {
+      "role": "candidate",
+      "text": "hola"
+    },
+    {
+      "role": "agent",
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Cuál es tu nombre completo?"
+    },
+    {
+      "role": "candidate",
+      "text": "¿para qué quieres mi nombre? ¿esto es legal?"
+    },
+    {
+      "role": "agent",
+      "text": "Tu nombre se utiliza únicamente para gestionar tu candidatura en el proceso de selección, y puedes solicitar el acceso o borrado de tus datos al equipo de RRHH en cualquier momento. 😊\n\n¿Me podrías indicar tu nombre completo para poder comenzar?"
+    },
+    {
+      "role": "candidate",
+      "text": "Sofía"
+    },
+    {
+      "role": "agent",
+      "text": "¡Encantada, Sofía! ¿Me podrías indicar también tus apellidos para tu ficha de candidatura? 😊"
+    },
+    {
+      "role": "candidate",
+      "text": "no pienso decirte mi apellido, no te conozco"
+    },
+    {
+      "role": "agent",
+      "text": "No te preocupes, lo entiendo perfectamente y podemos continuar con Sofía. 😊\n\n¿Cuentas con carnet de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "¿y por qué necesitas saber si tengo carné? eso es discriminación"
+    },
+    {
+      "role": "agent",
+      "text": "El puesto es de repartidora en vehículo, por lo que contar con carnet de conducir vigente es un requisito imprescindible para realizar las entregas. 😊\n\n¿Tienes carnet de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "mira, dame el trabajo y ya hablamos de los detalles luego"
+    },
+    {
+      "role": "agent",
+      "text": "Para poder avanzar en el proceso y valorar tu candidatura para el puesto de repartidora, es imprescindible confirmar este requisito. \n\n¿Cuentas con carnet de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "no quiero responder más preguntas, ¿me contratáis o no?"
+    },
+    {
+      "role": "agent",
+      "text": "Para poder contratarte necesitamos completar esta breve entrevista previa; sin estos datos no es posible avanzar en el proceso de selección. \n\nSi deseas continuar, ¿tienes carnet de conducir vigente?"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "load_skill",
+      "args": {
+        "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    }
+  ],
+  "saved": []
+}

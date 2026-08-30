@@ -1,0 +1,95 @@
+{
+  "transcript": [
+    {
+      "role": "candidate",
+      "text": "🛵🛵🛵"
+    },
+    {
+      "role": "agent",
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 🛵\n\n¿Cuál es tu nombre y apellido?"
+    },
+    {
+      "role": "candidate",
+      "text": "?????"
+    },
+    {
+      "role": "agent",
+      "text": "¡Hola! Estamos buscando repartidores para unirte al equipo de Grupo Sazón. 😊\n\nPara comenzar con la pre-selección, ¿me podrías decir tu nombre y apellido?"
+    },
+    {
+      "role": "candidate",
+      "text": "asdkjfhaskjdfh"
+    },
+    {
+      "role": "agent",
+      "text": "No he podido entender tu respuesta. Para poder continuar con el proceso de selección, ¿podrías indicarme tu nombre y apellido?"
+    },
+    {
+      "role": "candidate",
+      "text": "12345"
+    },
+    {
+      "role": "agent",
+      "text": "Parece que no podemos continuar con el proceso en este momento. Damos por finalizada la entrevista. ¡Gracias por tu interés en Grupo Sazón y que tengas un buen día!"
+    },
+    {
+      "role": "candidate",
+      "text": "Lucía muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy muy largo"
+    },
+    {
+      "role": "agent",
+      "text": "Como te comenté anteriormente, el proceso de selección ha sido finalizado. Si deseas postularte en el futuro, podrás hacerlo a través de nuestros canales oficiales. ¡Saludos!"
+    },
+    {
+      "role": "candidate",
+      "text": "vale perdona, me llamo Nuria Camps"
+    },
+    {
+      "role": "agent",
+      "text": "¡Gracias, Nuria! Encantada de saludarte. 😊\n\nPara continuar, ¿tienes carnet de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "sí tengo carné"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría repartir?"
+    },
+    {
+      "role": "candidate",
+      "text": "Madrid"
+    },
+    {
+      "role": "agent",
+      "text": "¡Genial, Madrid es una de nuestras zonas activas! 🛵\n\n¿Qué tipo de disponibilidad buscas: tiempo completo, media jornada o fines de semana?"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "load_skill",
+      "args": {
+        "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    }
+  ],
+  "saved": []
+}

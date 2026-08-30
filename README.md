@@ -20,25 +20,115 @@ re-engagement paths — are in [`eval_results/`](eval_results/).
 
 ## Quickstart
 
-Python 3.11+ and an OpenRouter API key.
+Python 3.11+ and an OpenRouter API key ([openrouter.ai/keys](https://openrouter.ai/keys)).
 
 ```bash
 uv venv && source .venv/bin/activate      # or: python3 -m venv .venv && source .venv/bin/activate
 uv pip install -r requirements.txt        # or: pip install -r requirements.txt
 
-cp .env.example .env                      # add OPENROUTER_API_KEY
+cp .env.example .env                      # then add your OPENROUTER_API_KEY
 
 ADK_WEB=true DEV_MODE=true python run_adk.py
 ```
 
-Open **http://localhost:8000/dev-ui/** and pick `sazon_screener`.
+Open **http://localhost:8000/dev-ui/** and pick `sazon_screener` from the dropdown. That's a
+full screening — chat with it as a candidate would.
 
-`DEV_MODE=true` keeps sessions in memory, so no database is needed. Dropping `ADK_WEB=true`
-runs the API alone: `GET /health` (public), `POST /run_sse` (streaming), `GET /analytics`.
+`DEV_MODE=true` keeps sessions in memory, so no database is needed.
+
+## Setup
+
+### Text (default)
+
+One key, one command. `.env` needs:
+
+```bash
+OPENROUTER_API_KEY=sk-or-...
+DEV_MODE=true
+```
+
+```bash
+ADK_WEB=true DEV_MODE=true python run_adk.py     # UI at /dev-ui/ + API
+DEV_MODE=true python run_adk.py                  # API only
+```
+
+Endpoints: `GET /health` (public), `POST /run_sse` (streaming), `GET /analytics`,
+`GET /cron/jobs`. Set `API_KEY` in `.env` to require a Bearer token on everything except
+`/health`.
 
 > `adk web .` shows the same UI but is a separate ADK entrypoint — it doesn't load this
-> project's `run_adk.py`, so it runs neither the scheduler nor the plugin chain. Prefer
-> `ADK_WEB=true python run_adk.py`.
+> project's `run_adk.py`, so it runs neither the cron scheduler nor the plugin chain
+> (tracing, cost guard, guardrails). Prefer `ADK_WEB=true python run_adk.py`.
+
+### Voice (Gemini Live)
+
+Voice talks to Google directly, **not** through OpenRouter, so it needs a Google AI Studio
+key ([aistudio.google.com](https://aistudio.google.com)). Add to `.env`:
+
+```bash
+STREAMING_ENABLED=true
+GOOGLE_API_KEY=...
+```
+
+```bash
+STREAMING_ENABLED=true DEV_MODE=true python run_adk.py
+```
+
+Then open **http://localhost:8000/static/test_client.html** in Chrome and allow the mic.
+
+> Voice and text are mutually exclusive: `STREAMING_ENABLED=true` swaps the root model to a
+> Live model, which does not serve text, so the web UI and the eval harness return 404 until
+> you unset it. [Details](docs/capabilities.md#voice-interviews-gemini-live-api).
+
+### Scheduled follow-ups (optional)
+
+```bash
+SAZON_CRON_ENABLED=1
+SAZON_CRON_TICK_SECONDS=60
+SESSION_SERVICE_URI=sqlite+aiosqlite:///./.adk/sessions.db   # so a follow-up resumes the real conversation
+```
+
+The tick loop only runs inside `run_adk.py`. [Details](docs/re-engagement.md).
+
+## Commands
+
+```bash
+# ── Run ───────────────────────────────────────────────────────────────
+ADK_WEB=true DEV_MODE=true python run_adk.py   # server + web UI at :8000/dev-ui/
+STREAMING_ENABLED=true DEV_MODE=true python run_adk.py   # voice mode
+
+# ── Test ──────────────────────────────────────────────────────────────
+python -m pytest tests/ -q                     # 154 tests, no LLM calls, no cost
+python -m pytest tests/ -v                     # verbose
+RECORD=true python -m pytest tests/test_agent.py -k golden   # record a golden conversation
+
+# ── Eval (real model, costs money) ────────────────────────────────────
+python run_convo_eval.py                       # all 19 scenarios → eval_results/
+python run_convo_eval.py 03                    # one scenario by id prefix
+nuvel eval score                               # score the generated traces
+nuvel eval report                              # per-agent summary
+nuvel eval worst -n 5                          # worst-scoring runs
+
+# ── Traces dashboard ──────────────────────────────────────────────────
+nuvel dashboard                                # web dashboard on :8765
+nuvel dashboard --port 8765 --source ./traces  # custom port / source
+nuvel dashboard --demo                         # bundled demo data
+nuvel traces list                              # every run
+nuvel traces show <id>                         # full event timeline
+nuvel traces stats                             # aggregate stats per agent
+nuvel traces errors --recent 10                # tail recent errors
+nuvel doctor                                   # diagnose the install
+
+# ── Screening analytics ───────────────────────────────────────────────
+open http://localhost:8000/analytics           # funnel, duration, cost (server running)
+python -m sazon_screener.analytics.report      # same numbers, text, offline
+python -m sazon_screener.analytics.report --html --output report.html
+
+# ── Scheduled follow-ups ──────────────────────────────────────────────
+curl -s localhost:8000/cron/jobs | python3 -m json.tool   # list jobs
+curl -s -X POST localhost:8000/cron/jobs/<id>/run         # fire one now
+cat ~/.sazon/cron/output/<id>/*.md                        # what a run produced
+```
 
 ## How it works
 
@@ -65,13 +155,16 @@ the output record.
 
 ## Testing
 
-```bash
-python -m pytest tests/ -q          # 154 tests, no LLM calls, no cost
-python run_convo_eval.py            # 11 conversation scenarios against the live model
-python run_convo_eval.py 03-dq      # one scenario
-```
+154 automated tests run without a model, a key or a network call — validation, cron wiring,
+plugin contracts, pricing, analytics, sentiment calibration. On top of that, 19 conversation
+scenarios drive the real agent end to end: eleven cooperative, eight adversarial
+(derailment, prompt injection, self-contradiction, refusal, data extraction, language
+chaos, junk input, unsolicited PII). Every transcript is committed in
+[`eval_results/`](eval_results/).
 
-→ [Evaluation](docs/evaluation.md) for the scenarios, scoring and results.
+Commands are in [Commands](#commands) above.
+
+→ [Evaluation](docs/evaluation.md) for the scenarios, what each one caught, and the results.
 
 ## Status
 

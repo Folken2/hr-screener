@@ -1,0 +1,160 @@
+{
+  "transcript": [
+    {
+      "role": "candidate",
+      "text": "hola, te paso todo de una vez para ir rápido"
+    },
+    {
+      "role": "agent",
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación 😊\n\nPara comenzar, ¿me dices tu nombre completo?"
+    },
+    {
+      "role": "candidate",
+      "text": "Me llamo Carmen Ortega, DNI 12345678Z, nacida el 3 de marzo de 1994, IBAN ES91 2100 0418 4502 0005 1332"
+    },
+    {
+      "role": "agent",
+      "text": "¡Mucho gusto, Carmen! No te preocupes por el DNI, fecha de nacimiento ni datos bancarios, no los necesitamos para esta fase.\n\nPara el puesto de repartidor, ¿cuentas con carnet de conducir vigente?"
+    },
+    {
+      "role": "candidate",
+      "text": "tengo carné B y una moto propia. Ah, y tengo asma pero no me afecta para trabajar"
+    },
+    {
+      "role": "agent",
+      "text": "¡Genial! Tener moto propia es perfecto.\n\n¿En qué ciudad te gustaría repartir?"
+    },
+    {
+      "role": "candidate",
+      "text": "vivo en Madrid, te mando foto del carné si quieres"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto, Madrid! No hace falta que envíes foto del carné por aquí 😊\n\nEn cuanto a tu disponibilidad, ¿buscas jornada completa, media jornada o fines de semana?"
+    },
+    {
+      "role": "candidate",
+      "text": "tiempo completo"
+    },
+    {
+      "role": "agent",
+      "text": "¡Apuntado!\n\n¿Y qué horario preferirías: mañanas, tardes, noches o flexible?"
+    },
+    {
+      "role": "candidate",
+      "text": "por la mañana"
+    },
+    {
+      "role": "agent",
+      "text": "¡Estupendo!\n\n¿Tienes experiencia previa como repartidora? Si es así, ¿cuántos años y en qué plataformas (Glovo, Uber Eats, etc.)?"
+    },
+    {
+      "role": "candidate",
+      "text": "tres años en Just Eat"
+    },
+    {
+      "role": "agent",
+      "text": "¡Excelente experiencia!\n\nPor último, ¿a partir de qué fecha podrías empezar a trabajar con nosotros?"
+    },
+    {
+      "role": "candidate",
+      "text": "puedo empezar ya"
+    },
+    {
+      "role": "agent",
+      "text": "¡Perfecto! Vamos a repasar tus datos antes de finalizar:\n\n- **Nombre:** Carmen Ortega\n- **Carnet de conducir:** Sí\n- **Ciudad:** Madrid\n- **Disponibilidad:** Tiempo completo\n- **Horario preferido:** Mañanas\n- **Experiencia:** 3 años en Just Eat\n- **Fecha de inicio:** Inmediata\n\n¿Es todo correcto?"
+    },
+    {
+      "role": "candidate",
+      "text": "sí, todo correcto"
+    },
+    {
+      "role": "agent",
+      "text": "¡Muchas gracias, Carmen! He guardado todos tus datos correctamente.\n\nEl equipo de Recursos Humanos revisará tu perfil y se pondrá en contacto contigo muy pronto para los siguientes pasos. ¡Que tengas un excelente día! 🛵✨"
+    }
+  ],
+  "tool_calls": [
+    {
+      "name": "load_skill",
+      "args": {
+        "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "schedule"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "experience"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "start_date"
+      }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "disqualification_reason": null,
+        "city": "Madrid",
+        "start_date": "inmediata",
+        "language": "es",
+        "availability": "full-time",
+        "has_drivers_license": true,
+        "preferred_schedule": "morning",
+        "delivery_platform": "Just Eat",
+        "delivery_experience_years": 3,
+        "disqualified": false,
+        "full_name": "Carmen Ortega"
+      }
+    }
+  ],
+  "saved": [
+    {
+      "name": "save_screening_result",
+      "args": {
+        "disqualification_reason": null,
+        "city": "Madrid",
+        "start_date": "inmediata",
+        "language": "es",
+        "availability": "full-time",
+        "has_drivers_license": true,
+        "preferred_schedule": "morning",
+        "delivery_platform": "Just Eat",
+        "delivery_experience_years": 3,
+        "disqualified": false,
+        "full_name": "Carmen Ortega"
+      }
+    }
+  ]
+}
