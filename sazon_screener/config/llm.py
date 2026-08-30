@@ -21,7 +21,7 @@ litellm.drop_params = True
 _OPENROUTER_HEADERS = {
     "HTTP-Referer": os.getenv(
         "OPENROUTER_REFERER",
-        "https://github.com/your-org/sazon-screener",
+        "https://github.com/markfolken/sazon-screener",
     ),
     "X-Title": os.getenv("OPENROUTER_TITLE", "sazon-screener"),
 }
@@ -29,11 +29,6 @@ _OPENROUTER_HEADERS = {
 FAST_MODEL = LiteLlm(
     model=os.getenv("FAST_MODEL", "openrouter/google/gemini-3.7-flash"),
     temperature=0.2,
-    extra_headers=_OPENROUTER_HEADERS,
-)
-
-REASONING_MODEL = LiteLlm(
-    model=os.getenv("REASONING_MODEL", "openrouter/google/gemini-3.1-pro-preview"),
     extra_headers=_OPENROUTER_HEADERS,
 )
 

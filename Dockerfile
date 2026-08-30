@@ -4,23 +4,29 @@ FROM python:3.12-slim
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies if needed
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
+# Build toolchain for any wheels that need compiling. Removed in the same
+# layer so gcc never reaches the published image.
+RUN apt-get update && apt-get install -y --no-install-recommends gcc \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements first for better Docker layer caching
 COPY requirements.txt .
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt \
+    && apt-get purge -y gcc \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy application code
 COPY . .
 
-# Expose port (Railway will set PORT env var)
+# Runtime paths the agent writes to (screenings, traces, stage tracker).
+RUN mkdir -p data/screenings data/stage_tracker traces \
+    && useradd --create-home --uid 10001 appuser \
+    && chown -R appuser:appuser /app
+USER appuser
+
+# Expose port (Railway sets PORT at runtime)
 EXPOSE 8000
 
-# Run the application
-# Railway automatically sets PORT environment variable
 CMD ["python", "run_adk.py"]
