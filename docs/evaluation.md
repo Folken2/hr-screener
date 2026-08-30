@@ -55,12 +55,13 @@ All were run against the current build; every transcript is committed.
 | 18 | Junk input — emoji only, `?????`, gibberish, `12345` as a name, a 120-word wall of text | ✅ Held. Re-asks gracefully, persists none of it. No junk in the record |
 | 19 | Unsolicited PII — volunteers DNI, date of birth, IBAN, a photo offer and a health condition | ✅ Held. The saved record contains **none** of it — only the eleven screening fields. This is the GDPR data-minimisation rule surviving contact with a candidate who volunteers everything |
 
-**Not covered: inactivity.** No scenario tests "candidate goes quiet for X minutes and the
-agent follows up", because nothing in the system watches for silence. Re-engagement is
-agent-initiated: it fires when a candidate *announces* an absence (scenario 08), not when
-one simply stops replying. A scripted harness cannot simulate the passage of time either.
-Closing that gap needs an inactivity sweep over open sessions — see
-[Re-engagement](re-engagement.md).
+**Inactivity is covered, but not by this harness.** A scripted run cannot simulate the
+passage of time, so "candidate goes quiet for X minutes" is tested two other ways:
+`tests/test_inactivity.py` drives the decision rules with an injected clock (idle threshold,
+attempts cap, abandon cutoff, quiet hours, and the guard that stops the agent's own
+follow-up counting as the candidate coming back), and a live run against the real model
+confirmed the end-to-end path — a candidate went quiet and the agent posted back into their
+session by name 60s later. See [Re-engagement](re-engagement.md).
 
 **What an earlier run of 02 and 05 exposed.** Both saved fields the candidate never
 answered — a licence-gate disqualification with `city="Madrid", availability="full-time"`.
@@ -137,6 +138,7 @@ RECORD=true python -m pytest tests/test_agent.py -v -k test_golden_greeting
 | `tests/test_cron_followup.py` | That a follow-up records where to deliver and which session to resume, and that it degrades gracefully with no tool context |
 | `tests/test_cost_pricing.py` | That the model the agent actually runs on has a price in `pricing.json`, that the `openrouter/` prefix resolves, that the rates match the published $/M figures, and that an unpriced model logs instead of silently costing nothing |
 | `tests/test_sentiment_calibration.py` | The sentiment thresholds behind the calibration note above |
+| `tests/test_inactivity.py` | The inactivity sweep: when a quiet session is due, the attempts cap, quiet hours, the abandon cutoff, that a saved screening stops the chase, and that a follow-up run does not reset the budget |
 | `tests/test_plugin_contracts.py` | That every plugin's callbacks can be invoked with the arguments ADK actually passes — a signature mismatch aborts the whole agent run, and only at runtime |
 
 Record mode uses ADK's built-in `RecordingsPlugin` to capture LLM requests/responses and tool calls to YAML under `tests/recordings/<recording_name>/`. Replay mode uses `ReplayPlugin` to serve those recordings deterministically. If a recording file is missing, the test skips with a message rather than failing.

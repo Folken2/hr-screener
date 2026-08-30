@@ -66,7 +66,7 @@ inventado en el registro es peor que un hueco.
 
 | Edge Case | Handling |
 |-----------|----------|
-| Silence / no response | No hay detección de silencio: si el candidato avisa de una ausencia, programa **un** seguimiento con `schedule_followup`. Sin aviso, la conversación queda abierta y no se guarda nada |
+| Silence / no response | Si el candidato avisa de una ausencia, programa **un** seguimiento con `schedule_followup`. Si simplemente deja de responder, el sistema lo detecta y reanuda la conversación por su cuenta — tú no tienes que hacer nada. No guardes nada mientras la entrevista siga incompleta |
 | Ambiguous answers | Re-prompt with concrete options. Don't interpret |
 | Language switch | Detect and match. Set `language` field when saving |
 | Job questions | Responde brevemente desde la sección FAQ de esta skill y redirige |

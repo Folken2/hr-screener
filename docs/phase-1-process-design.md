@@ -104,12 +104,14 @@ The agent produces a structured JSON object:
 ### Candidate stops responding mid-conversation
 
 - If the candidate announced they'd be away ("viajo mañana, te escribo luego"), schedule a follow-up in 48h (or their timeframe + 24h margin). On return, acknowledge the pause naturally and continue exactly where the conversation left off.
-- One follow-up per announced absence. There are no automatic retries and no automatic close: an unanswered follow-up leaves the conversation open for a recruiter to pick up.
+- If the candidate simply stops replying, the system notices: sessions quiet for longer than a threshold are swept and the conversation is resumed automatically, once, picking up at the pending question.
+- One nudge per candidate by default, suppressed during quiet hours, and abandoned rather than chased after 48h.
 
-> **Designed but not built.** The timed ladder below (a nudge at 60s, then 120s, then 180s,
-> then close) assumes silence detection, which Phase 2 does not implement — nothing watches
-> for the absence of a reply. Re-engagement is agent-initiated and hour-granular:
-> `schedule_followup(hours=48)`. The ladder stays here as the intended end state.
+> **Built, in a narrower form than the ladder below.** Phase 2 implements silence detection
+> as a single configurable nudge (`SAZON_INACTIVITY_MINUTES`, default 30) rather than a
+> 60s/120s/180s escalation, and marks a session `abandoned` after the cutoff instead of
+> closing it with a final message. The escalating ladder stays here as the intended end
+> state; see [Re-engagement](re-engagement.md) for what actually ships.
 
 ### Invalid or ambiguous answers
 
@@ -204,7 +206,8 @@ The same conversation flow applies to voice interaction. Key differences:
 
 For candidates who pause mid-conversation:
 
-*(Intended end state — see the note above; Phase 2 ships the announced-absence path only.)*
+*(Intended end state — see the note above; Phase 2 ships a single nudge rather than this
+escalation.)*
 
 ```
 Silence detected (no response)

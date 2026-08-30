@@ -112,11 +112,14 @@ The skill directory name (`sazon-screener-flow`) must match the `name` field in 
 
 ## Plugin chain
 
-Fifteen plugins mount through ADK's lifecycle, in this order (`plugins/__init__.py`):
+Sixteen plugins mount through ADK's lifecycle, in this order (`plugins/__init__.py`):
 
-`memory` · `cost_guard` · `context_window` · `trace` · `context_filter` · `console_logger` ·
-`tool_events` · `resilience` · `guardrails` · `cron_isolation` · `cache` · `self_healing` ·
-`save_files_as_artifacts` · `adk_recordings` · `adk_replay`
+`memory` · `session_activity` · `cost_guard` · `context_window` · `trace` · `context_filter` ·
+`console_logger` · `tool_events` · `resilience` · `guardrails` · `cron_isolation` · `cache` ·
+`self_healing` · `save_files_as_artifacts` · `adk_recordings` · `adk_replay`
+
+`session_activity` stamps each session's last turn so the cron tick can find candidates who
+went quiet — see [Re-engagement](re-engagement.md).
 
 The `guardrails` plugin holds the **halt** guards — no-progress and repeated-failure. The
 other three guardrails are agent callbacks rather than plugins: `sentiment_callback` on
@@ -148,6 +151,7 @@ sazon-screener/
 │   ├── tools/schedule_followup.py   # Schedule re-engagement jobs
 │   ├── config/llm.py                # LiteLlm → OpenRouter → gemini-3.7-flash
 │   ├── invocation.py                # session bootstrap + single-turn agent run (cron)
+│   ├── activity.py                  # open screenings + when each candidate last spoke
 │   ├── harness.py                   # single wiring point: services, plugins, Runners
 │   ├── plugins/                     # Cost guard, trace, context window, cache, resilience, …
 │   ├── guardrails/                  # exfil, command, sentiment, no-progress, repeated-failure

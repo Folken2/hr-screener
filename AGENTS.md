@@ -26,6 +26,7 @@ sazon-screener/
 │   ├── config/paths.py           # Path resolution helpers
 │   ├── config/seed.py            # Copies in-repo seeds into a deployment volume
 │   ├── invocation.py             # Session bootstrap + single-turn agent run (cron)
+│   ├── activity.py               # Open screenings + last-activity (inactivity sweep)
 │   ├── harness.py                # Single wiring point: services, plugins, Runners
 │   ├── analytics/                # Funnel, duration, cost; /analytics routes
 │   ├── plugins/                  # CostGuard, TracePlugin, ContextWindow, Cache, resilience

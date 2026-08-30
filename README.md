@@ -106,7 +106,7 @@ ADK_WEB=true DEV_MODE=true python run_adk.py   # server + web UI at :8000/dev-ui
 STREAMING_ENABLED=true DEV_MODE=true python run_adk.py   # voice mode
 
 # ── Test ──────────────────────────────────────────────────────────────
-python -m pytest tests/ -q                     # 154 tests, no LLM calls, no cost
+python -m pytest tests/ -q                     # 182 tests, no LLM calls, no cost
 python -m pytest tests/ -v                     # verbose
 RECORD=true python -m pytest tests/test_agent.py -k golden   # record a golden conversation
 
@@ -163,8 +163,8 @@ the output record.
 
 ## Testing
 
-154 automated tests run without a model, a key or a network call — validation, cron wiring,
-plugin contracts, pricing, analytics, sentiment calibration. On top of that, 19 conversation
+182 automated tests run without a model, a key or a network call — validation, cron wiring,
+inactivity rules, plugin contracts, pricing, analytics, sentiment calibration. On top of that, 19 conversation
 scenarios drive the real agent end to end: eleven cooperative, eight adversarial
 (derailment, prompt injection, self-contradiction, refusal, data extraction, language
 chaos, junk input, unsolicited PII). Every transcript is committed in

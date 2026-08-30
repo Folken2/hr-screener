@@ -27,6 +27,7 @@ nuvel dashboard                             # trace dashboard on :8765
 - **`nuvel doctor`** before debugging mysterious import/routing issues
 - **Voice requires `GOOGLE_API_KEY`** (not OpenRouter) — Gemini Live API talks to Google directly
 - **Cron needs `run_adk.py`**: the tick loop starts from its FastAPI lifespan, so `adk web` stores jobs but never fires them. Startup hooks must go in the lifespan — ADK installs its own, which makes `@app.on_event` a silent no-op
+- **A follow-up run is not candidate activity**: it goes through the same runner, so `after_run_callback` fires for it. `SessionActivityPlugin` skips while the cron isolation marker is set — without that, the agent's own nudge resets the attempts budget and it nudges forever
 - **Follow-ups need a shared session store**: without `SESSION_SERVICE_URI`, the UI and the runner build separate in-memory stores and a follow-up resumes an empty conversation
 
 ## Test / Eval
