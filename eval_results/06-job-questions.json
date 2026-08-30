@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! Qué gusto saludarte. Soy Carlos, del equipo de selección de Grupo Sazón 🛵\n\n¿Me podrías decir tu nombre completo para comenzar?"
+      "text": "¡Hola! Qué gusto saludarte. Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación. 😊\n\nPara comenzar, ¿cuál es tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Rubén! Encantado de hablar contigo.\n\n¿Cuentas con licencia de conducir vigente?"
+      "text": "Un gusto, Rubén. \n\n¿Cuentas con carnet de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto, Rubén! 🚗\n\n¿En qué ciudad te gustaría trabajar con nosotros?"
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría trabajar? (Repartimos en Madrid, Barcelona, Valencia y Sevilla en España, y en CDMX, Guadalajara y Monterrey en México)."
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "El salario es competitivo según el mercado local y se detalla con RRHH en la siguiente fase, y las propinas son 100% tuyas 💰\n\nPara seguir con el proceso, ¿en qué ciudad te gustaría trabajar con nosotros?"
+      "text": "El salario es competitivo según el mercado local y se detalla en la entrevista con RRHH, además de que el 100% de las propinas son para ti. 💰\n\nPara ver las vacantes disponibles, ¿en qué ciudad te gustaría repartir?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial, Sevilla nos viene estupendo! 🛵\n\n¿Qué disponibilidad tienes: tiempo completo, medio tiempo o fines de semana?"
+      "text": "¡Genial, Sevilla! ☀️\n\nEn cuanto a tu disponibilidad, ¿buscas jornada completa (full-time), media jornada (part-time) o solo fines de semana?"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "Los turnos son rotativos y a tiempo completo son 40 horas a la semana 🕒\n\nPara adaptarnos mejor, ¿te interesaría tiempo completo, medio tiempo o solo fines de semana?"
+      "text": "Los turnos son rotativos y a tiempo completo son 40h a la semana. \n\nTeniendo esto en cuenta, ¿te interesaría jornada completa (full-time), media jornada (part-time) o fines de semana?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Entendido, fines de semana anotado! 👍\n\n¿En qué horario preferirías repartir: mañanas, tardes, noches o tienes un horario flexible?"
+      "text": "¡Apuntado, fines de semana! 👍\n\n¿Y qué turno preferirías: mañanas, tardes, noches o tienes un horario flexible?"
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Vaya experiencia, 3 años en Deliveroo está genial! 👏\n\nPara tenerlo todo claro, ¿en qué horario preferirías repartir los fines de semana: mañanas, tardes, noches o te va bien cualquier horario flexible?"
+      "text": "¡Qué bien esa experiencia de 3 años en Deliveroo, me la apunto! 🛵\n\nPara organizarte los fines de semana, ¿qué turno preferirías: mañanas, tardes, noches o flexible?"
     },
     {
       "role": "candidate",
@@ -70,7 +70,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Excelente que puedas empezar de inmediato! 🚀\n\nSolo nos queda un detalle: en cuanto a turnos para los fines de semana, ¿prefieres mañanas, tardes, noches o tienes horario flexible?"
+      "text": "¡Estupendo que puedas empezar de inmediato! 🙌\n\nSolo me falta un detalle: para los fines de semana, ¿qué horario prefieres: mañanas, tardes, noches o flexible?"
     }
   ],
   "tool_calls": [
@@ -78,6 +78,30 @@
       "name": "load_skill",
       "args": {
         "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
       }
     }
   ],

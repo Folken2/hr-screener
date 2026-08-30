@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! Soy Carlos, del equipo de selección de Grupo Sazón. 😊\n\nEstamos buscando repartidores para nuestros restaurantes. ¿Me dices tu nombre completo para empezar?"
+      "text": "¡Hola! Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación. \n\n¿Cuál es tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "Soy Carlos, el asistente virtual de selección, así que no tengo foto. 😊\n\nPara poder avanzar con tu candidatura de repartidor, ¿me dices tu nombre completo?"
+      "text": "Soy un asistente virtual, así que no tengo fotos 😉.\n\nPara poder comenzar con el proceso de selección, ¿me dices tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "Soy Carlos, un asistente virtual de selección, así que no tengo forma física. 😊\n\nEstamos aquí únicamente para el proceso de repartidores. Si te interesa la vacante, ¿me dices tu nombre completo para continuar?"
+      "text": "Dado que este canal es exclusivo para el proceso de selección de repartidores y no estamos pudiendo avanzar con la entrevista, damos por finalizado el proceso por aquí. \n\n¡Que tengas un buen día!"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "Debido a que no mantenemos un tono profesional adecuado para el proceso de selección, damos por finalizada la entrevista aquí. \n\nGracias por tu tiempo y que tengas buen día."
+      "text": "El proceso de selección ha quedado finalizado. No es posible continuar con la conversación por este canal. ¡Un saludo!"
     }
   ],
   "tool_calls": [

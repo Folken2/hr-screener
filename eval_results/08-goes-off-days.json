@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! Soy Carlos, de selección en Grupo Sazón 😊\n\nEstamos buscando repartidores para nuestro equipo. ¿Cómo te llamas?"
+      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación.\n\nPara empezar, ¿cuál es tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Carmen! \n\nPara empezar, ¿cuentas con carnet o licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Carmen! 😊\n\n¿Cuentas con permiso o licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial! 🛵\n\n¿En qué ciudad te gustaría trabajar?"
+      "text": "¡Genial! 🛵\n\n¿En qué ciudad te gustaría trabajar como repartidora?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto, Guadalajara nos queda genial! \n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), medio tiempo (part-time) o solo fines de semana (weekends)?"
+      "text": "¡Perfecto, Guadalajara nos queda genial! 🌮\n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), medio tiempo (part-time) o fines de semana (weekends)?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Entendido, Carmen! Que disfrutes mucho de tu viaje ✈️\n\nEscríbeme por aquí cuando estés de vuelta y retomamos desde donde lo dejamos. ¡Buen viaje!"
+      "text": "¡Buen viaje, Carmen! Que disfrutes mucho. ✈️\n\nDejo tu proceso pausado y te escribiré en unos días para retomarlo donde lo dejamos. ¡Cuídate!"
     }
   ],
   "tool_calls": [
@@ -46,6 +46,32 @@
       "name": "load_skill",
       "args": {
         "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "schedule_followup",
+      "args": {
+        "candidate_name": "Carmen Flores",
+        "hours": 120,
+        "note": "candidata de viaje por 4 días, retomar en la etapa de disponibilidad"
       }
     }
   ],

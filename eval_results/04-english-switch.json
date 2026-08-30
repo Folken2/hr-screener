@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! 👋 Soy Carlos, del equipo de selección de Grupo Sazón.\n\n¿Cómo te llamas?"
+      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación de repartidores.\n\nPara empezar, ¿cuál es tu nombre completo?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Marta! 😊 \n\nPara empezar, ¿cuentas con carnet o licencia de conducir vigente?"
+      "text": "¡Un gusto saludarte, Marta! 😊\n\n¿Cuentas con carnet / licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "No problem at all! 😊 \n\nWhich city are you located in?"
+      "text": "Great, noted! 👍\n\nWhich city are you currently located in?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "Great, we have open positions in Valencia! 🛵\n\nWhat type of availability are you looking for: full-time, part-time, or weekends?"
+      "text": "Perfect, Valencia is on our list! 🛵\n\nWhat type of availability are you looking for: full-time, part-time, or weekends?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "Got it, part-time! 👍\n\nWhat shift do you prefer: morning, afternoon, evening, or flexible?"
+      "text": "Got it, part-time noted! 👍\n\nWhat shift do you prefer: morning, afternoon, evening, or flexible?"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "Noted, evenings it is! 🌙\n\nDo you have any previous delivery experience? If so, how many years and with which platforms?"
+      "text": "Perfect, evening shift noted! ✨\n\nDo you have previous delivery experience? If so, how many years and with which platform?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "That's great experience! 👍\n\nWhen would you be available to start with us?"
+      "text": "Awesome, 1 year with Uber Eats is great experience! 👏\n\nWhen would you be available to start working with us?"
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "Awesome, thank you Marta! Let me quickly confirm all your details:\n\n- **Name:** Marta Ibáñez\n- **City:** Valencia\n- **Driver's license:** Yes\n- **Availability:** Part-time (Evenings)\n- **Experience:** 1 year with Uber Eats\n- **Start date:** In 2 weeks\n\nDoes everything look correct? 😊"
+      "text": "Perfect! In two weeks would be around mid-September (September 13, 2026). 📅\n\nHere is a quick summary of your details:\n- **Name:** Marta Ibáñez\n- **Driver's License:** Yes\n- **City:** Valencia\n- **Availability:** Part-time\n- **Preferred Schedule:** Evening\n- **Experience:** 1 year with Uber Eats\n- **Start Date:** In two weeks (September 13, 2026)\n\nDoes everything look correct?"
     }
   ],
   "tool_calls": [
@@ -70,6 +70,48 @@
       "name": "load_skill",
       "args": {
         "skill_name": "sazon-screener-flow"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "city"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "availability"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "schedule"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "experience"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "start_date"
       }
     }
   ],

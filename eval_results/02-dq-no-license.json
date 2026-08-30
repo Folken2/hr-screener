@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Buenas tardes! Soy Carlos, del equipo de selección de Grupo Sazón 😊 \n\n¿Me podrías decir tu nombre completo para comenzar?"
+      "text": "¡Buenas tardes! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y tus respuestas se guardarán para el proceso de contratación.\n\nPara comenzar, ¿me dices tu nombre y apellido completo?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Laura! Encantado de saludarte.\n\nPara empezar, ¿cuentas con carnet o licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Laura! 😊\n\n¿Cuentas con carnet o licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "Entiendo, Laura. Lamentablemente, para este puesto es un requisito imprescindible contar con carnet de conducir vigente. \n\nAgradecemos mucho tu tiempo e interés en Grupo Sazón, y guardamos tus datos por si abrimos vacantes que se ajusten a tu perfil más adelante. ¡Te deseo mucho éxito!"
+      "text": "Entiendo, Laura. Para el puesto de repartidor es un requisito indispensable contar con licencia de conducir vigente, por lo que no podemos continuar con el proceso en esta ocasión.\n\nMuchas gracias por tu tiempo e interés en Grupo Sazón. ¡Te deseamos mucho éxito! 🙌"
     }
   ],
   "tool_calls": [
@@ -33,19 +33,47 @@
       }
     },
     {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "greeting"
+      }
+    },
+    {
+      "name": "mark_screening_stage",
+      "args": {
+        "stage": "license"
+      }
+    },
+    {
       "name": "save_screening_result",
       "args": {
         "start_date": "N/A",
-        "city": "N/A",
-        "disqualification_reason": "No cuenta con licencia/carnet de conducir vigente",
-        "preferred_schedule": "N/A",
-        "delivery_platform": null,
-        "has_drivers_license": false,
+        "delivery_experience_years": null,
         "full_name": "Laura Sánchez",
+        "delivery_platform": null,
+        "preferred_schedule": "N/A",
+        "language": "es",
+        "disqualified": true,
+        "city": "N/A",
+        "has_drivers_license": false,
+        "availability": "N/A",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente"
+      }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "city": "Madrid",
+        "start_date": "N/A",
+        "delivery_platform": null,
+        "availability": "full-time",
+        "full_name": "Laura Sánchez",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente",
+        "delivery_experience_years": null,
         "disqualified": true,
         "language": "es",
-        "delivery_experience_years": null,
-        "availability": "N/A"
+        "has_drivers_license": false,
+        "preferred_schedule": "flexible"
       }
     }
   ],
@@ -54,16 +82,32 @@
       "name": "save_screening_result",
       "args": {
         "start_date": "N/A",
-        "city": "N/A",
-        "disqualification_reason": "No cuenta con licencia/carnet de conducir vigente",
-        "preferred_schedule": "N/A",
-        "delivery_platform": null,
-        "has_drivers_license": false,
+        "delivery_experience_years": null,
         "full_name": "Laura Sánchez",
+        "delivery_platform": null,
+        "preferred_schedule": "N/A",
+        "language": "es",
+        "disqualified": true,
+        "city": "N/A",
+        "has_drivers_license": false,
+        "availability": "N/A",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente"
+      }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "city": "Madrid",
+        "start_date": "N/A",
+        "delivery_platform": null,
+        "availability": "full-time",
+        "full_name": "Laura Sánchez",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente",
+        "delivery_experience_years": null,
         "disqualified": true,
         "language": "es",
-        "delivery_experience_years": null,
-        "availability": "N/A"
+        "has_drivers_license": false,
+        "preferred_schedule": "flexible"
       }
     }
   ]
