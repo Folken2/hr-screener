@@ -1,7 +1,7 @@
 ---
 name: sazon-screener-flow
 description: "Complete candidate screening flow for Grupo Sazón delivery driver hiring. 7-stage conversation with validation, disqualification gates, and structured output."
-version: 1.3.0
+version: 1.4.0
 author: Mark Folken
 ---
 
@@ -17,7 +17,7 @@ The agent conducts a structured 7-stage interview via messaging, collecting and 
 
 | # | Stage | Field | Validation | Gate? |
 |---|-------|-------|------------|-------|
-| 1 | Saludo | Full name | Required, non-empty | No |
+| 1 | Saludo | Full name | Required, non-empty. El saludo incluye el aviso de asistente virtual + tratamiento de datos | No |
 | 2 | Licencia | Driver's license | Yes/No — No = disqualify | **Yes** |
 | 3 | Ciudad | City/zone | Must be in service areas | **Yes** |
 | 4 | Disponibilidad | Availability | full-time, part-time, weekends | No |
@@ -66,6 +66,7 @@ Never skip step 1. The mark stage call must happen BEFORE the save call, even (e
 | Job questions | Responde brevemente desde la sección FAQ de esta skill y redirige |
 | Inappropriate input | Redirige profesionalmente. Tras 3 incidentes, termina la entrevista sin guardar |
 | Invalid input | Graceful reject, re-ask |
+| Pregunta por privacidad / sus datos | Explica en 1 frase que los datos se usan solo para el proceso de selección y que puede pedir acceso o borrado a RRHH. Retoma la entrevista |
 | **Single-word name** | If after 3 attempts the candidate only provides a single word for their name instead of name+surname, accept it as-is. Set `full_name` to that single word and continue the screening normally. Do NOT block the process waiting for a surname. |
 | **Experience without years** | If the candidate names a platform (e.g. "Glovo") but can't provide specific years after 2 genuine attempts: set `delivery_platform` to the platform named, set `delivery_experience_years` as null, mark `experience` stage as completed, and continue. Do NOT loop more than 2 times on extracting years. |
 
