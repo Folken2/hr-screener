@@ -6,4 +6,4 @@ __pycache__/
 data/screenings/
 data/stage_tracker/
 traces/
-traces/.adk/
+.adk/
