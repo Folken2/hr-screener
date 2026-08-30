@@ -12,9 +12,9 @@ Usage:
 """
 
 import os
-import secrets
 import socket
 import sys
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -25,6 +25,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from google.adk.cli.fast_api import get_fast_api_app
 from sazon_screener.config.logging import setup_logging, generate_request_id, request_id_var
 from sazon_screener.gateways import telegram as gw_telegram
+from sazon_screener.utils.auth import constant_time_equals
 
 # Optional: load .env automatically if python-dotenv is installed.
 try:
@@ -41,8 +42,13 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
     """
     Bearer token / API key authentication for agent endpoints.
 
-    Only /health and /favicon.ico are public. Everything else requires auth,
-    including /docs, /openapi.json, and /debug-info.
+    Public: ``/`` (agent info), ``/health``, ``/favicon.ico`` and
+    ``/gateways/*`` — the gateways carry their own per-provider secret (see
+    ``gateways.telegram._verify_secret``) because the caller is Telegram, which
+    cannot send our API key.
+
+    Everything else requires auth, including ``/docs``, ``/openapi.json``,
+    ``/debug-info`` and ``/analytics``.
     """
 
     PUBLIC_PREFIXES = ("/health", "/favicon.ico", "/gateways")
@@ -66,7 +72,7 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
             # Also accept X-API-Key header
             token = request.headers.get("X-API-Key", "")
 
-        if not secrets.compare_digest(token, self.api_key):
+        if not constant_time_equals(token, self.api_key):
             return JSONResponse(
                 status_code=401,
                 content={"error": "Unauthorized", "message": "Invalid or missing API key"},
@@ -157,13 +163,74 @@ def add_endpoints(app: FastAPI) -> None:
 # Runners/Apps and exposes extra_plugins for get_fast_api_app.
 
 
+# ── Lifespan ─────────────────────────────────────────────────────────
+#
+# Startup/shutdown work MUST live in a lifespan, not ``@app.on_event``.
+# ADK builds its FastAPI app with its own lifespan (``api_server.py``), and
+# Starlette ignores on_event handlers whenever a lifespan is present — so
+# those hooks never fired and the cron tick loop never started.
+
+
+async def _start_cron_scheduler(app: FastAPI) -> None:
+    """Start the cron tick loop if ``NUVEL_CRON_ENABLED`` opts in."""
+    from sazon_screener.cron import scheduler as cron_scheduler
+
+    if not cron_scheduler.is_enabled():
+        return
+    # Reuse the gateway runner if a gateway already built one. Otherwise
+    # build one via AgentHarness (the singleton) so it shares the same
+    # session/artifact services and plugin chain as everything else.
+    if not getattr(app.state, "runner", None):
+        try:
+            from sazon_screener.agent import root_agent as _cron_root
+            from sazon_screener.harness import AgentHarness
+            app.state.app_name = getattr(app.state, "app_name", "sazon-screener")
+            _harness = AgentHarness.get(app.state.app_name)
+            # Wire OrgMemoryService when a memory DB is configured; None
+            # (markdown fallback) otherwise.
+            _mem = await _harness.memory_service()
+            app.state.runner = _harness.build_runner(
+                agent=_cron_root, memory_service=_mem,
+            )
+        except Exception:
+            import logging as _lg
+            _lg.getLogger(__name__).exception(
+                "[cron] failed to build scheduler runner; scheduler disabled"
+            )
+            return
+    invoker = cron_scheduler.make_default_invoker(
+        runner=app.state.runner, app_name=app.state.app_name,
+    )
+    cron_scheduler.start_scheduler(invoker)
+
+
+@asynccontextmanager
+async def app_lifespan(app: FastAPI):
+    """Start/stop the background schedulers around the server's lifetime."""
+    from sazon_screener.cron import scheduler as cron_scheduler
+    from sazon_screener.memory import consolidation as _consolidation
+
+    await _start_cron_scheduler(app)
+    # Periodic dedupe/reconcile of accumulated memories into a structured
+    # user profile. Opt-in via NUVEL_MEMORY_CONSOLIDATION=1; runs off the
+    # same lightweight scheduler pattern as cron (not Cloud Scheduler).
+    _consolidation.start_consolidation_scheduler()
+    try:
+        yield
+    finally:
+        await cron_scheduler.stop_scheduler()
+        await _consolidation.stop_consolidation_scheduler()
+
+
 # ── Main ─────────────────────────────────────────────────────────────
 
 
-def main() -> None:
-    # Initialize structured logging
-    setup_logging()
+def build_app() -> FastAPI:
+    """Build the fully wired FastAPI app (no server started).
 
+    Split out of :func:`main` so tests can boot the real app — including its
+    lifespan — without running uvicorn.
+    """
     agents_dir = os.getenv("AGENTS_DIR", ".")
     dev_mode = os.getenv("DEV_MODE", "false").lower() in ("true", "1", "yes")
     streaming_enabled = os.getenv("STREAMING_ENABLED", "false").lower() in ("true", "1", "yes")
@@ -180,7 +247,7 @@ def main() -> None:
         from sazon_screener.agent import root_agent
         from sazon_screener.config.llm import LIVE_MODEL
 
-        app = FastAPI(title="sazon-screener")
+        app = FastAPI(title="sazon-screener", lifespan=app_lifespan)
         app_name = "sazon-screener"
         harness = AgentHarness.get(app_name)
         print(f"[ADK] STREAMING + {'DEV' if dev_mode else 'PRODUCTION'} mode "
@@ -229,12 +296,16 @@ def main() -> None:
         print(f"[ADK] {'DEVELOPMENT' if dev_mode else 'PRODUCTION'} mode "
               f"({'in-memory' if dev_mode else 'database'} sessions)")
         app = get_fast_api_app(
+            lifespan=app_lifespan,
             agents_dir=agents_dir,
             session_service_uri=harness.session_service_uri,
             session_db_kwargs={"connect_args": {"ssl": "require"}},
             artifact_service_uri=harness.artifact_service_uri,
             use_local_storage=not dev_mode,
-            web=False,
+            # ADK_WEB=true serves ADK's built-in dev UI at /dev-ui/ from
+            # THIS server — so the UI and the cron scheduler share one
+            # process. (`adk web` runs neither our lifespan nor cron.)
+            web=os.getenv("ADK_WEB", "false").lower() in ("true", "1", "yes"),
             a2a=False,
             host="",
             port=port,
@@ -272,61 +343,28 @@ def main() -> None:
     app.state.runner = _harness.build_runner(agent=_root)
     app.include_router(gw_telegram.router)
 
+    # ── Analytics dashboard ──────────────────────────────────────────
+    # Screening metrics are served by this same app at /analytics rather
+    # than a second process on its own port.
+    from sazon_screener.analytics.routes import router as analytics_router
+    app.include_router(analytics_router)
+
     # ── Cron scheduling ──────────────────────────────────────────────
     # Always mount the /cron HTTP routes (CRUD over jobs.json). The
     # background tick loop is opt-in via NUVEL_CRON_ENABLED=1.
+    # The tick loop itself is started by ``app_lifespan``.
     from sazon_screener.cron.routes import router as cron_router
-    from sazon_screener.cron import scheduler as cron_scheduler
     app.include_router(cron_router)
 
-    @app.on_event("startup")
-    async def _start_cron_scheduler():  # noqa: D401
-        if not cron_scheduler.is_enabled():
-            return
-        # Reuse the gateway runner if a gateway already built one. Otherwise
-        # build one via AgentHarness (the singleton) so it shares the same
-        # session/artifact services and plugin chain as everything else.
-        if not getattr(app.state, "runner", None):
-            try:
-                from sazon_screener.agent import root_agent as _cron_root
-                from sazon_screener.harness import AgentHarness
-                app.state.app_name = getattr(app.state, "app_name", "sazon-screener")
-                _harness = AgentHarness.get(app.state.app_name)
-                # Wire OrgMemoryService when a memory DB is configured; None
-                # (markdown fallback) otherwise.
-                _mem = await _harness.memory_service()
-                app.state.runner = _harness.build_runner(
-                    agent=_cron_root, memory_service=_mem,
-                )
-            except Exception:
-                import logging as _lg
-                _lg.getLogger(__name__).exception(
-                    "[cron] failed to build scheduler runner; scheduler disabled"
-                )
-                return
-        invoker = cron_scheduler.make_default_invoker(
-            runner=app.state.runner, app_name=app.state.app_name,
-        )
-        cron_scheduler.start_scheduler(invoker)
+    return app
 
-    @app.on_event("shutdown")
-    async def _stop_cron_scheduler():  # noqa: D401
-        await cron_scheduler.stop_scheduler()
 
-    # ── Memory consolidation ("dream") pass ──────────────────────────
-    # Periodic dedupe/reconcile of accumulated memories into a structured
-    # user profile. Opt-in via NUVEL_MEMORY_CONSOLIDATION=1; runs off the
-    # same lightweight scheduler pattern as cron (not Cloud Scheduler).
-    from sazon_screener.memory import consolidation as _consolidation
+def main() -> None:
+    # Initialize structured logging
+    setup_logging()
 
-    @app.on_event("startup")
-    async def _start_consolidation():  # noqa: D401
-        _consolidation.start_consolidation_scheduler()
-
-    @app.on_event("shutdown")
-    async def _stop_consolidation():  # noqa: D401
-        await _consolidation.stop_consolidation_scheduler()
-
+    app = build_app()
+    port = int(os.getenv("PORT", "8000"))
     print(f"[ADK] Server ready: http://0.0.0.0:{port}")
     uvicorn.run(app, host="", port=port)
 

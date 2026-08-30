@@ -10,6 +10,7 @@ import os
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+from statistics import mean, median
 from typing import Any, Optional
 
 logger = logging.getLogger(__name__)
@@ -20,6 +21,7 @@ _PKG = Path(__file__).resolve().parent.parent.parent
 _SCREENINGS_DIR = _PKG / "data" / "screenings"
 _STAGE_DIR = _PKG / "data" / "stage_tracker"
 _TRACES_DIR = _PKG / "traces"
+_CONVERSATIONS_DIR = _TRACES_DIR / "conversations"
 
 
 # ── Loaders ───────────────────────────────────────────────────────────
@@ -77,6 +79,25 @@ def load_traces(path: Optional[str] = None) -> list[dict]:
     return results
 
 
+def load_conversations(path: Optional[str] = None) -> list[dict]:
+    """Load consolidated conversation traces written by ConversationTraceWriter.
+
+    One JSON file per conversation under traces/conversations/, each carrying
+    a ``summary`` block with turn counts and total duration.
+    """
+    p = Path(path) if path else _CONVERSATIONS_DIR
+    if not p.is_dir():
+        logger.info("Conversations dir not found: %s", p)
+        return []
+    results = []
+    for f in sorted(p.glob("*.json")):
+        try:
+            results.append(json.loads(f.read_text(encoding="utf-8")))
+        except (json.JSONDecodeError, OSError) as e:
+            logger.warning("Skipping %s: %s", f.name, e)
+    return results
+
+
 # ── Computations ──────────────────────────────────────────────────────
 
 
@@ -113,6 +134,33 @@ def compute_funnel(stages: list[dict]) -> list[dict]:
             "pct": round(reached / total_sessions * 100, 1),
         })
     return funnel
+
+
+def compute_duration_stats(conversations: list[dict]) -> dict:
+    """Conversation duration and length stats.
+
+    Conversations with no recorded duration (a run interrupted before the
+    writer flushed) are excluded from the average rather than counted as
+    zero, which would drag it down silently.
+    """
+    durations_s = []
+    turns = []
+    for c in conversations:
+        summary = c.get("summary") or {}
+        ms = summary.get("total_duration_ms")
+        if isinstance(ms, (int, float)) and ms > 0:
+            durations_s.append(ms / 1000)
+        count = summary.get("turn_count")
+        if isinstance(count, (int, float)):
+            turns.append(count)
+
+    return {
+        "conversations": len(conversations),
+        "timed_conversations": len(durations_s),
+        "avg_duration_s": round(mean(durations_s), 1) if durations_s else 0.0,
+        "median_duration_s": round(median(durations_s), 1) if durations_s else 0.0,
+        "avg_turns": round(mean(turns), 1) if turns else 0.0,
+    }
 
 
 def compute_city_dist(screenings: list[dict]) -> list[dict]:
@@ -219,7 +267,8 @@ def compute_all(paths: Optional[dict[str, str]] = None) -> dict[str, Any]:
     """Load everything and compute all metrics.
 
     Args:
-        paths: optional dict with keys 'screenings', 'stage_tracker', 'traces'
+        paths: optional dict with keys 'screenings', 'stage_tracker', 'traces',
+            'conversations'
 
     Returns:
         dict with all metrics
@@ -228,16 +277,19 @@ def compute_all(paths: Optional[dict[str, str]] = None) -> dict[str, Any]:
     screenings = load_screenings(p.get("screenings"))
     stages = load_stage_tracker(p.get("stage_tracker"))
     traces = load_traces(p.get("traces"))
+    conversations = load_conversations(p.get("conversations"))
 
     return {
         "screenings": screenings,
         "stages": stages,
         "traces": traces,
+        "conversations": conversations,
         "funnel": compute_funnel(stages),
         "city_dist": compute_city_dist(screenings),
         "daily_trends": compute_daily_trends(screenings),
         "qual_stats": compute_qualification_stats(screenings),
         "lang_split": compute_language_split(screenings),
         "trace_stats": compute_trace_stats(traces),
+        "duration_stats": compute_duration_stats(conversations),
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }

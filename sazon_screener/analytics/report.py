@@ -3,15 +3,13 @@
 Usage:
     python -m sazon_screener.analytics.report                # text table
     python -m sazon_screener.analytics.report --html          # generate HTML file
-    python -m sazon_screener.analytics.report --serve         # HTTP server on :8766
+
+The live dashboard is served by the agent's own FastAPI app at /analytics
+(see sazon_screener/analytics/routes.py) — one server, not two.
 """
 
 import argparse
-import http.server
 import json
-import os
-import socketserver
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -30,6 +28,14 @@ def _header(title: str) -> str:
     return f"\n{_line('=')}\n  {title}\n{_line('=')}"
 
 
+def _fmt_duration(seconds: float) -> str:
+    """Render seconds as m:ss — a screening is minutes long, not hours."""
+    if not seconds:
+        return "—"
+    minutes, secs = divmod(int(round(seconds)), 60)
+    return f"{minutes}m {secs:02d}s"
+
+
 def _pct_bar(pct: float, width: int = 40) -> str:
     filled = int(pct / 100 * width)
     return "[" + "#" * filled + "." * (width - filled) + f"] {pct:.1f}%"
@@ -44,6 +50,7 @@ def format_text(data: dict[str, Any]) -> str:
     daily = data.get("daily_trends", [])
     lang = data.get("lang_split", [])
     ts = data.get("trace_stats", {})
+    ds = data.get("duration_stats", {})
 
     dt = data.get("generated_at", "")
     lines.append(f"Sazón Screener — Analytics Report")
@@ -93,6 +100,14 @@ def format_text(data: dict[str, Any]) -> str:
         for d in daily:
             lines.append(f"  {d['date']}  {d['count']} screenings")
 
+    # Conversation duration
+    if ds.get("timed_conversations", 0) > 0:
+        lines.append(_header("Conversation Duration"))
+        lines.append(f"  Conversations:   {ds['conversations']} ({ds['timed_conversations']} timed)")
+        lines.append(f"  Average:         {_fmt_duration(ds['avg_duration_s'])}")
+        lines.append(f"  Median:          {_fmt_duration(ds['median_duration_s'])}")
+        lines.append(f"  Avg turns:       {ds['avg_turns']}")
+
     # Cost / traces
     if ts.get("total_events", 0) > 0:
         lines.append(_header("Trace Stats"))
@@ -120,31 +135,31 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sazón Screener — Analytics</title>
 <style>
-  *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}
-  body {{ background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 32px; max-width: 960px; margin: 0 auto; }}
-  h1 {{ color: #58a6ff; font-size: 24px; margin-bottom: 4px; }}
-  .sub {{ color: #8b949e; font-size: 13px; margin-bottom: 24px; }}
-  h2 {{ color: #f0f6fc; font-size: 16px; margin: 28px 0 12px; border-bottom: 1px solid #21262d; padding-bottom: 6px; }}
-  .cards {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }}
-  .card {{ background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }}
-  .card .value {{ font-size: 28px; font-weight: 700; color: #f0f6fc; }}
-  .card .label {{ font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }}
-  .bar {{ display: flex; align-items: center; gap: 8px; margin: 4px 0; }}
-  .bar-track {{ flex: 1; height: 20px; background: #21262d; border-radius: 4px; overflow: hidden; }}
-  .bar-fill {{ height: 100%; border-radius: 4px; transition: width 0.3s; }}
-  .bar-label {{ min-width: 100px; font-size: 13px; }}
-  .bar-pct {{ min-width: 50px; text-align: right; font-size: 12px; color: #8b949e; }}
-  .bar-fill.green {{ background: #3fb950; }}
-  .bar-fill.orange {{ background: #d29922; }}
-  .bar-fill.red {{ background: #f85149; }}
-  .bar-fill.blue {{ background: #58a6ff; }}
-  .table {{ width: 100%; border-collapse: collapse; font-size: 13px; }}
-  .table th {{ text-align: left; padding: 8px 12px; border-bottom: 2px solid #30363d; color: #8b949e; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }}
-  .table td {{ padding: 8px 12px; border-bottom: 1px solid #21262d; }}
-  .table tr:hover {{ background: #161b22; }}
-  .empty {{ color: #8b949e; font-style: italic; padding: 24px; text-align: center; }}
-  .updated {{ font-size: 11px; color: #484f58; text-align: center; margin-top: 40px; }}
-  @media (max-width: 640px) {{ body {{ padding: 16px; }} }}
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 32px; max-width: 960px; margin: 0 auto; }
+  h1 { color: #58a6ff; font-size: 24px; margin-bottom: 4px; }
+  .sub { color: #8b949e; font-size: 13px; margin-bottom: 24px; }
+  h2 { color: #f0f6fc; font-size: 16px; margin: 28px 0 12px; border-bottom: 1px solid #21262d; padding-bottom: 6px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; }
+  .card .value { font-size: 28px; font-weight: 700; color: #f0f6fc; }
+  .card .label { font-size: 12px; color: #8b949e; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+  .bar { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .bar-track { flex: 1; height: 20px; background: #21262d; border-radius: 4px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s; }
+  .bar-label { min-width: 100px; font-size: 13px; }
+  .bar-pct { min-width: 50px; text-align: right; font-size: 12px; color: #8b949e; }
+  .bar-fill.green { background: #3fb950; }
+  .bar-fill.orange { background: #d29922; }
+  .bar-fill.red { background: #f85149; }
+  .bar-fill.blue { background: #58a6ff; }
+  .table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table th { text-align: left; padding: 8px 12px; border-bottom: 2px solid #30363d; color: #8b949e; font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+  .table td { padding: 8px 12px; border-bottom: 1px solid #21262d; }
+  .table tr:hover { background: #161b22; }
+  .empty { color: #8b949e; font-style: italic; padding: 24px; text-align: center; }
+  .updated { font-size: 11px; color: #484f58; text-align: center; margin-top: 40px; }
+  @media (max-width: 640px) { body { padding: 16px; } }
 </style>
 </head>
 <body>
@@ -165,6 +180,8 @@ _HTML_TEMPLATE = """<!DOCTYPE html>
   {{city_html}}
 
   {{daily_html}}
+
+  {{duration_html}}
 
   {{cost_html}}
 
@@ -200,6 +217,7 @@ def format_html(data: dict[str, Any]) -> str:
     daily = data.get("daily_trends", [])
     lang = data.get("lang_split", [])
     ts = data.get("trace_stats", {})
+    ds = data.get("duration_stats", {})
 
     total = qs.get("total", 0)
     qual = qs.get("qualified", 0)
@@ -263,6 +281,18 @@ def format_html(data: dict[str, Any]) -> str:
     else:
         daily_html = ""
 
+    # Conversation duration
+    if ds.get("timed_conversations", 0) > 0:
+        duration_html = "<h2>Conversation Duration</h2>"
+        duration_html += "<table class='table'>"
+        duration_html += f"<tr><td>Conversations</td><td>{ds['conversations']} ({ds['timed_conversations']} timed)</td></tr>"
+        duration_html += f"<tr><td>Average</td><td>{_fmt_duration(ds['avg_duration_s'])}</td></tr>"
+        duration_html += f"<tr><td>Median</td><td>{_fmt_duration(ds['median_duration_s'])}</td></tr>"
+        duration_html += f"<tr><td>Avg turns</td><td>{ds['avg_turns']}</td></tr>"
+        duration_html += "</table>"
+    else:
+        duration_html = ""
+
     # Cost/trace stats
     if ts.get("total_events", 0) > 0:
         cost_html = "<h2>Trace & Cost</h2>"
@@ -290,50 +320,9 @@ def format_html(data: dict[str, Any]) -> str:
         .replace("{{disq_html}}", disq_html) \
         .replace("{{city_html}}", city_html) \
         .replace("{{daily_html}}", daily_html) \
+        .replace("{{duration_html}}", duration_html) \
         .replace("{{cost_html}}", cost_html) \
         .replace("{{generated_at}}", dt)
-
-
-# ── HTTP server ───────────────────────────────────────────────────────
-
-
-_HTML_CACHE: str = ""
-
-
-def _build_html() -> str:
-    data = compute_all()
-    return format_html(data)
-
-
-class AnalyticsHandler(http.server.BaseHTTPRequestHandler):
-    """Serves the analytics HTML page."""
-
-    def do_GET(self) -> None:
-        if self.path == "/" or self.path == "/index.html":
-            html = _build_html()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Cache-Control", "no-cache")
-            self.end_headers()
-            self.wfile.write(html.encode("utf-8"))
-        elif self.path == "/health":
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(b'{"status":"ok"}')
-        else:
-            self.send_response(404)
-            self.end_headers()
-
-    def log_message(self, fmt: str, *args: Any) -> None:
-        print(f"[analytics] {fmt % args}", file=sys.stderr)
-
-
-def serve(port: int = 8766) -> None:
-    """Start analytics HTTP server."""
-    print(f"Sazón Screener Analytics → http://0.0.0.0:{port}")
-    with socketserver.TCPServer(("0.0.0.0", port), AnalyticsHandler) as httpd:
-        httpd.serve_forever()
 
 
 # ── CLI ────────────────────────────────────────────────────────────────
@@ -342,15 +331,9 @@ def serve(port: int = 8766) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Sazón Screener Analytics")
     parser.add_argument("--html", action="store_true", help="Generate HTML report")
-    parser.add_argument("--serve", action="store_true", help="Start HTTP server")
-    parser.add_argument("--port", type=int, default=8766, help="Server port (default 8766)")
     parser.add_argument("--output", type=str, default="analytics_report.html",
                         help="Output file for --html")
     args = parser.parse_args()
-
-    if args.serve:
-        serve(args.port)
-        return
 
     data = compute_all()
 
