@@ -10,7 +10,6 @@ Modules:
   scheduler — 60s tick loop with file lock and in-flight de-dup.
   service   — in-process facade used by tool, slash command, and HTTP API.
   routes    — FastAPI APIRouter mounted under ``/cron``.
-  tools     — ``cronjob`` ADK tool.
 """
 
 from .service import get_service, CronService, NUVEL_CRON_RUNNING_ENV

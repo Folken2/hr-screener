@@ -75,7 +75,8 @@ async def run_one_job(
     origin = job.get("origin")
     job_id = job.get("id", "")
 
-    # Recursion guard for the cronjob tool.
+    # Recursion guard, for out-of-process children (in-process tools read
+    # the isolation ContextVar installed below).
     prev = os.environ.get(NUVEL_CRON_RUNNING_ENV)
     os.environ[NUVEL_CRON_RUNNING_ENV] = "1"
     try:
@@ -226,6 +227,11 @@ async def _loop(invoker: RunnerInvoker, tick_seconds: float) -> None:
     logger.info("cron: scheduler stopped")
 
 
+def is_running() -> bool:
+    """Whether the background tick loop is currently alive."""
+    return _HANDLE.task is not None and not _HANDLE.task.done()
+
+
 def start_scheduler(invoker: RunnerInvoker) -> None:
     """Kick off the background tick loop. No-op if already running or disabled."""
     if not is_enabled():
@@ -251,6 +257,23 @@ async def stop_scheduler() -> None:
     _HANDLE.stop_event = None
 
 
+def session_for_job(
+    job: dict[str, Any], *, default_user_id: str = "cron"
+) -> tuple[str, str]:
+    """The (user_id, session_id) a job should run in.
+
+    Jobs scheduled from a conversation carry that session, so the run resumes
+    with its history. Everything else gets a fresh, per-run cron session.
+    """
+    recorded = job.get("session") or {}
+    user_id = recorded.get("user_id")
+    session_id = recorded.get("session_id")
+    if user_id and session_id:
+        return str(user_id), str(session_id)
+    job_id = job.get("id", "job")
+    return default_user_id, f"cron:{job_id}:{uuid.uuid4().hex[:8]}"
+
+
 def make_default_invoker(
     *, runner: Any, app_name: str, user_id: str = "cron"
 ) -> RunnerInvoker:
@@ -260,24 +283,28 @@ def make_default_invoker(
     otherwise it falls back to a minimal direct ``runner.run_async`` call.
     """
     async def _invoker(job_id: str, prompt: str) -> str:
-        session_id = f"cron:{job_id}:{uuid.uuid4().hex[:8]}"
+        # Resume the originating conversation when the job recorded one.
+        job = get_service().get_job(job_id) or {"id": job_id}
+        run_user_id, session_id = session_for_job(job, default_user_id=user_id)
         try:
             from sazon_screener.gateways._common import (
                 ensure_session, invoke_agent,
             )
-            await ensure_session(runner.session_service, app_name, user_id, session_id)
-            reply = await invoke_agent(runner, user_id, session_id, prompt)
+            await ensure_session(
+                runner.session_service, app_name, run_user_id, session_id,
+            )
+            reply = await invoke_agent(runner, run_user_id, session_id, prompt)
             return reply.text
         except ImportError:
             # Gateway-base overlay not active; fall back to direct ADK runner.
             from google.genai import types as genai_types  # type: ignore[import-not-found]
             try:
                 existing = await runner.session_service.get_session(
-                    app_name=app_name, user_id=user_id, session_id=session_id,
+                    app_name=app_name, user_id=run_user_id, session_id=session_id,
                 )
                 if existing is None:
                     await runner.session_service.create_session(
-                        app_name=app_name, user_id=user_id,
+                        app_name=app_name, user_id=run_user_id,
                         session_id=session_id, state={},
                     )
             except Exception:
@@ -287,7 +314,7 @@ def make_default_invoker(
             )
             texts: list[str] = []
             async for event in runner.run_async(
-                user_id=user_id, session_id=session_id, new_message=new_message,
+                user_id=run_user_id, session_id=session_id, new_message=new_message,
             ):
                 if getattr(event, "author", None) == "user":
                     continue

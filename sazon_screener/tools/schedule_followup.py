@@ -1,7 +1,10 @@
 """Schedule a follow-up for a candidate who goes quiet mid-conversation.
 
-Thin wrapper over the cronjob tool that makes it natural for the LLM
-to use: pass candidate_name, hours (when to follow up), and a short note.
+The agent's only scheduling tool. It records where to deliver the follow-up
+(``origin``) and which conversation to resume (``session``), which is what
+makes re-engagement land in the candidate's chat with their history intact.
+Job CRUD — list/pause/resume/remove — is an operator concern served by the
+``/cron`` HTTP routes, deliberately not exposed to the model.
 """
 
 import logging
@@ -9,6 +12,7 @@ from datetime import datetime, timezone
 
 from google.adk.tools import FunctionTool
 
+from ..cron.isolation import active_cron_run
 from ..cron.service import get_service
 from ..gateways._common import origin_from_session_id
 
@@ -36,6 +40,17 @@ def schedule_followup(
     Returns:
         Dict with the created job info or an error message.
     """
+    # A follow-up run is itself unattended: letting it schedule another one
+    # turns a paused candidate into an endless re-engagement loop.
+    if active_cron_run() is not None:
+        return {
+            "status": "error",
+            "message": (
+                "This is already a scheduled follow-up run — it cannot schedule "
+                "another. Just reply with the message for the candidate."
+            ),
+        }
+
     try:
         svc = get_service()
     except Exception as exc:

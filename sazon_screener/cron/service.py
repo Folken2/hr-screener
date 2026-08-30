@@ -1,7 +1,7 @@
 """In-process facade for cron CRUD + manual trigger.
 
 This is the single entry point used by the HTTP routes, the slash command,
-and the ADK ``cronjob`` tool. Keeping the logic here lets the tool call
+and the ``schedule_followup`` tool. Keeping the logic here lets the tool call
 the same code path the API uses (no HTTP round-trip from inside the agent).
 """
 
@@ -18,8 +18,9 @@ from .schedule import compute_next_run, parse_schedule
 logger = logging.getLogger(__name__)
 
 
-# Recursion guard: when the scheduler invokes a cron job, it sets this env
-# var so the ``cronjob`` tool refuses to mutate state during the run.
+# Recursion guard: the scheduler sets this env var while a job runs, for
+# out-of-process children. In-process, tools check ``isolation.active_cron_run()``
+# so the guard is scoped to the running job rather than the whole process.
 NUVEL_CRON_RUNNING_ENV = "NUVEL_CRON_RUNNING"
 
 # HITL-gated creation: when enabled, new jobs land as ``pending`` and only
@@ -89,6 +90,7 @@ class CronService:
         schedule: str,
         delivery: str = "local",
         origin: dict[str, Any] | None = None,
+        session: dict[str, Any] | None = None,
         secrets: list[str] | None = None,
     ) -> dict[str, Any]:
         if not name or not name.strip():
@@ -115,6 +117,9 @@ class CronService:
             "status": status,
             "delivery": delivery,
             "origin": origin or None,
+            # The conversation this job was scheduled from, so the run can
+            # resume it with history instead of starting a blank session.
+            "session": session or None,
             "secrets": _clean_secrets(secrets),
             "created_at": now.isoformat(),
             "next_run_at": next_run.isoformat(),

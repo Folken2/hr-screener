@@ -156,6 +156,27 @@ def session_key(platform: str, payload: dict[str, Any]) -> tuple[str, str]:
     raise ValueError(f"Unknown platform: {platform!r}")
 
 
+def origin_from_session_id(session_id: str) -> dict[str, Any] | None:
+    """Invert :func:`session_key`: recover delivery metadata from a session id.
+
+    A scheduled job stores this so a later, unattended run can be delivered
+    back to the conversation it was created in. Returns ``None`` for session
+    ids that did not come from a gateway (e.g. ``cron:...``), in which case
+    the job simply has no origin to deliver to.
+    """
+    parts = (session_id or "").split(":")
+    if len(parts) < 3:
+        return None
+    platform, kind = parts[0], parts[1]
+    if platform == "telegram" and kind in ("dm", "group"):
+        return {"platform": "telegram", "chat_id": parts[2]}
+    if platform == "slack" and kind == "dm":
+        return {"platform": "slack", "channel": parts[3]} if len(parts) > 3 else None
+    if platform == "slack" and kind == "thread" and len(parts) > 3:
+        return {"platform": "slack", "channel": parts[3]}
+    return None
+
+
 async def ensure_session(
     session_service: BaseSessionService,
     app_name: str,
