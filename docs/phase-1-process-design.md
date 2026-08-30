@@ -90,6 +90,17 @@ The agent produces a structured JSON object:
 
 ## 4. Edge Cases
 
+### Data transparency
+
+- The greeting discloses, in one sentence, that this is a virtual assistant and that
+  answers are stored for the hiring process. GDPR Art. 13 (Spain) and the LFPDPPP
+  (Mexico) both require notice at the point of collection, and a candidate who learns
+  mid-interview that they were talking to a bot is a trust problem regardless of the law.
+- The agent collects only the seven screening fields. No date of birth, nationality,
+  photo, or ID number — none are screening criteria, and each is a discrimination risk
+  as well as a compliance one.
+- Access, rectification, and deletion requests are routed to the HR team.
+
 ### Candidate stops responding mid-conversation
 
 - After each candidate message, wait for a response. If none within ~60 seconds, send one follow-up.
@@ -121,7 +132,7 @@ The agent produces a structured JSON object:
 |------|----------|
 | Aggressive/offensive language | Professional redirection. After 3 incidents, terminate the conversation without saving. |
 | Job questions mid-flow | Answer briefly from FAQ (salary, hours, benefits, vehicle, delivery zones, contract) in 1-2 sentences, then immediately return to the pending question. |
-| Personal questions ("are you a real person?") | One-sentence honest response ("Soy el asistente virtual de selección de Grupo Sazón"), then continue. |
+| Personal questions ("are you a real person?") | One-sentence honest response ("Soy Lucía, la asistente virtual de selección de Grupo Sazón"), then continue. |
 | Irrelevant topics | Redirect with one sentence and return to the interview. |
 
 ---
@@ -162,7 +173,7 @@ The agent communicates via messaging (WhatsApp-style), not email.
 
 ### Example exchange
 
-> **Agent:** ¡Hola! Soy Carlos, del equipo de selección de Grupo Sazón. Estamos buscando repartidores para nuestro equipo. ¿Cómo te llamas?
+> **Agent:** ¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón. Estamos buscando repartidores para nuestro equipo. ¿Cómo te llamas?
 >
 > **Candidate:** Me llamo Isabel Núñez Peña
 >

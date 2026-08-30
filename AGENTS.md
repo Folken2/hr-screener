@@ -19,7 +19,7 @@ sazon-screener/
 │
 ├── sazon_screener/
 │   ├── agent.py                  # LlmAgent + LazySkillToolset + guardrail callbacks
-│   ├── prompt/instructions.py    # Identity "Carlos" — tone, language rules (53 lines)
+│   ├── prompt/instructions.py    # Identity (PERSONA_NAME) — tone, language rules, time + sentiment blocks
 │   ├── tools/save_screening.py   # FunctionTool → data/screenings/*.json
 │   ├── skills/sazon-screener-flow/SKILL.md  # Screening SOP (86 lines)
 │   ├── config/llm.py             # LiteLlm → OpenRouter models
