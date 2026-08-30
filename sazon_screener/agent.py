@@ -109,7 +109,7 @@ _ROOT_MODEL = LIVE_MODEL if STREAMING_ENABLED else FAST_MODEL
 if STREAMING_ENABLED:
     logger.warning(
         "STREAMING_ENABLED=true: the root model is %s (Gemini Live). Live models do "
-        "not serve generateContent, so text chat — Telegram, adk web, and "
+        "not serve generateContent, so text chat — adk web and "
         "run_convo_eval.py — will fail while this is set. Unset it for text runs.",
         LIVE_MODEL,
     )

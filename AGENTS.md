@@ -10,11 +10,11 @@ ADK-based agent that screens delivery-driver candidates for Grupo Sazón (45+ lo
 
 ```
 sazon-screener/
-├── run_adk.py                    # FastAPI entrypoint: auth, health, Telegram gateway
+├── run_adk.py                    # FastAPI entrypoint: auth, health, analytics, cron
 ├── run_convo_eval.py             # 10-scenario conversation eval harness (real LLM)
 ├── Dockerfile                    # Railway deployment
 ├── railway.json                  # Railway config (health at /health, docker build)
-├── .env.example                  # OPENROUTER_API_KEY, DEV_MODE, TELEGRAM_*, …
+├── .env.example                  # OPENROUTER_API_KEY, DEV_MODE, SAZON_CRON_*, …
 ├── requirements.txt              # google-adk, litellm, fastapi, sqlalchemy, nuvel-cli (traces)
 │
 ├── sazon_screener/
@@ -25,7 +25,7 @@ sazon-screener/
 │   ├── config/llm.py             # LiteLlm → OpenRouter models
 │   ├── config/paths.py           # Path resolution helpers
 │   ├── config/seed.py            # Seed data / test fixtures
-│   ├── gateways/                 # Telegram webhook, commands, voice transcription
+│   ├── gateways/                 # shared session/invocation helpers
 │   ├── plugins/                  # CostGuard, TracePlugin, ContextWindow, Cache, resilience
 │   ├── guardrails/               # exfil_guard, command_guard, command_safety
 │   ├── memory/                   # OrgMemoryService (profile, consolidation, review)

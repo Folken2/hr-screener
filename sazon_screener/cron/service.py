@@ -35,7 +35,7 @@ def hitl_create_enabled() -> bool:
     return (os.environ.get(ENV_HITL_CREATE, "") or "").strip().lower() in _TRUTHY
 
 
-_VALID_DELIVERIES_PREFIX = ("slack:", "telegram:")
+_VALID_DELIVERIES_PREFIX = ("slack:",)
 _VALID_DELIVERIES_EXACT = {"local", "origin"}
 
 
@@ -47,7 +47,7 @@ def _validate_delivery(value: str) -> str:
         return v
     raise ValueError(
         f"Invalid delivery {value!r}. Use 'local', 'origin', "
-        "'slack:<channel>', or 'telegram:<chat_id>'."
+        "or 'slack:<channel>'."
     )
 
 

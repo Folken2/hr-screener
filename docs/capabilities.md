@@ -34,7 +34,7 @@ Audio is PCM 16 kHz in / 24 kHz out, handled by the bundled test client.
 **Voice and text are mutually exclusive.** `STREAMING_ENABLED=true` swaps the root model to a
 Gemini Live model, because `LiteLlm` has no `connect()` and `run_live()` raises on an
 OpenRouter model. Live models don't serve `generateContent`, so while the flag is set, text
-chat — Telegram, the web UI, and `run_convo_eval.py` — returns 404. Unset it for text runs;
+chat — the web UI and `run_convo_eval.py` — returns 404. Unset it for text runs;
 the server logs a warning at startup when it's on. Splitting this into two agent instances
 (text on `FAST_MODEL`, live on `LIVE_MODEL`) is the real fix.
 
@@ -59,24 +59,6 @@ instruction provider reads that state back and appends a tone instruction to the
 re-phrase with concrete options when the candidate is confused, get shorter and more direct
 when they are annoyed, offer a human handoff when they escalate. An `escalate` reading is
 also logged for follow-up.
-
-## Telegram gateway
-
-> **Status: implemented, never exercised end-to-end.** The webhook route, secret
-> verification, attachment handling, group-mention gating and typing indicator are all
-> written, and the constant-time secret comparison is unit-tested — but no message has ever
-> travelled through a real bot. There is no test that issues a request to the webhook.
-> Treat it as a designed integration, not a proven one.
-
-Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in `.env`, expose the host over
-HTTPS, and point your bot's webhook at `/gateways/telegram`. The `X-Telegram-Bot-Api-Secret-Token`
-header is verified on every request; `/gateways/*` is exempt from the API-key middleware
-because Telegram cannot send our key.
-
-What it handles: text and captions, photo/document attachments in both directions (with size
-and count caps), DM vs group scoping — in groups the bot only answers on an @-mention, a
-`/command`, or a reply to itself — a typing indicator refreshed every 4s while the agent
-thinks, and slash commands intercepted before the agent runs.
 
 ## Observability
 

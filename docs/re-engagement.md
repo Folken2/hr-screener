@@ -81,11 +81,15 @@ cat ~/.sazon/cron/output/<job_id>/*.md
 After the job fires, reload the session in the UI: the follow-up's messages are appended to
 that same conversation.
 
-**Delivery.** The job records an `origin` derived from the session id, so a Telegram
-conversation gets a real message pushed to the candidate's chat. A **browser session has no
-push channel** — a follow-up scheduled from the dev UI runs and appends to the session, but
-nothing pops up on screen; you see it on reload. For a live "the message arrives by itself"
-demo, use the Telegram gateway.
+**Delivery.** The job records an `origin` derived from the session id, so a conversation
+that arrived over a messaging channel can be pushed back to. A **browser session has no push
+channel** — a follow-up scheduled from the dev UI runs and appends to the session, but
+nothing pops up on screen; you see it on reload.
+
+With no inbound messaging gateway in this build, `origin` resolves only for Slack (delivered
+through Composio); `slack:<channel>` targets a channel directly, and `local` just writes the
+run output to disk. Everything else about the follow-up — that it fires on time and resumes
+the candidate's own conversation with history — works regardless of delivery.
 
 **Where to look when a job does nothing:**
 

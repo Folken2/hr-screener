@@ -37,7 +37,6 @@ How this repo maps to the assignment brief ([`assigment.md`](assigment.md)).
 | Re-engagement | ✅ | `schedule_followup` + a background scheduler that resumes the candidate's own conversation — [details](re-engagement.md). Eval 08→09 covers the silent-then-return path |
 | Guardrails | ✅ | Exfiltration, command injection, off-script, 3-strike inappropriate input |
 | Tests | ✅ | 10 conversation eval scenarios with committed transcripts + ~145 automated tests |
-| Telegram channel | ◐ | Fully implemented, **never exercised against a real bot** — [status](capabilities.md#telegram-gateway) |
 | Deployment | ◐ | Container + Railway config shipped, **never deployed** — [status](deployment.md) |
 | RAG over an FAQ base | ✖ | Not implemented as retrieval. Job FAQs are answered from a table inside `SKILL.md` — correct at this corpus size, but that is prompt context, not RAG |
 | ATS integration design | ✅ | Design only, no code — outbox delivery, field mapping, idempotency, retry/DLQ, GDPR + LFPDPPP handling: [`ats-integration.md`](ats-integration.md) |

@@ -89,7 +89,7 @@ RECORD=true python -m pytest tests/test_agent.py -v -k test_golden_greeting
 | `tests/test_analytics.py` | Duration/turn aggregation, conversation-trace loading, HTML rendering, and the `/analytics` routes via `TestClient` |
 | `tests/test_harness_config.py` | The ADK `App` config built at boot — a malformed trigger pair here is a crash on startup, not a degraded feature |
 | `tests/test_screening_tools.py` | Stage tracking per session, `save_screening_result` validation (including the out-of-area case that must still save), sentiment extraction from session events, and the prompt's time block |
-| `tests/test_auth_compare.py` | Constant-time token comparison used by the API-key middleware, the Telegram webhook, and the voice WebSocket |
+| `tests/test_auth_compare.py` | Constant-time token comparison used by the API-key middleware and the voice WebSocket |
 | `tests/test_agent.py` | Golden conversation via ADK record/replay |
 | `tests/test_cron_wiring.py` | That the cron tick loop actually starts with the app (it must live in the lifespan — `@app.on_event` is ignored once ADK installs its own), that the recursion guard is scoped to the running job, that `ADK_WEB=true` serves the dev UI, and that our runner and ADK agree on the app name |
 | `tests/test_cron_followup.py` | That a follow-up records where to deliver and which session to resume, and that it degrades gracefully with no tool context |

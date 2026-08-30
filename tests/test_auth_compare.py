@@ -1,5 +1,5 @@
 """Constant-time token comparison used by the API-key middleware and the
-Telegram webhook. Both receive attacker-controlled header values."""
+voice WebSocket handshake. Both receive attacker-controlled header values."""
 
 import sys
 from pathlib import Path

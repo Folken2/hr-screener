@@ -58,7 +58,7 @@ the prompt, so an out-of-area city or an unknown availability can't be persisted
 model is talked into it.
 
 Around that sit a plugin chain (tracing, cost guard, context window, guardrails) and a
-handful of capabilities: voice, re-engagement, analytics, and a Telegram channel.
+handful of capabilities: voice, re-engagement, and analytics.
 
 → [Architecture](docs/architecture.md) for the request path, key files, screening flow and
 the output record.
@@ -83,10 +83,11 @@ Honest about what has actually been run:
 | Voice (Gemini Live) | Verified end to end against the live API |
 | Re-engagement scheduler | Verified end to end — a job fires and resumes the candidate's conversation |
 | Analytics, traces, guardrails | Covered by unit tests |
-| Telegram gateway | Implemented, **never run against a real bot** |
 | Deployment (Docker / Railway) | Configured, **never deployed** |
 
-Known gaps: voice and text can't be served by one agent instance at a time; the FAQ is
+Known gaps: no inbound messaging channel ships in this build — the agent is driven through
+the web UI, the HTTP API and the voice WebSocket, and a channel adapter would be the next
+piece of work; voice and text can't be served by one agent instance at a time; the FAQ is
 prompt context rather than real retrieval; the scheduler assumes a single instance.
 
 ## Documentation
@@ -95,7 +96,7 @@ prompt context rather than real retrieval; the scheduler assumes a single instan
 |---|---|
 | [Process design](docs/phase-1-process-design.md) | Phase 1 — the screening process before any code |
 | [Architecture](docs/architecture.md) | Request path, key files, screening flow, output record, design decisions |
-| [Capabilities](docs/capabilities.md) | Voice, multi-language, sentiment, Telegram, traces, analytics |
+| [Capabilities](docs/capabilities.md) | Voice, multi-language, sentiment, traces, analytics |
 | [Re-engagement](docs/re-engagement.md) | Scheduled follow-ups: setup, how to try it, troubleshooting |
 | [Evaluation](docs/evaluation.md) | Eval harness, scenarios, results, test suite |
 | [Deployment](docs/deployment.md) | Container, Railway, production checklist, scaling to 10K/week |

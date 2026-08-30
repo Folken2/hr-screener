@@ -12,7 +12,7 @@ Schema (per job, all timestamps are ISO-8601 UTC):
         "prompt": "...",
         "schedule": "every 1h",
         "status": "active" | "paused" | "completed" | "pending",
-        "delivery": "local" | "origin" | "slack:<chan>" | "telegram:<chat>",
+        "delivery": "local" | "origin" | "slack:<chan>",
         "origin": {"platform": "slack", "channel": "C123", "thread_ts": "..."},
         "session": {"user_id": "...", "session_id": "..."} | null,  # resume here
         "secrets": ["SLACK_TOKEN", ...] | null,  # declared env-var scope

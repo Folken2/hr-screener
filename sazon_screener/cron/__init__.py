@@ -6,7 +6,7 @@ Hermes-Agent-inspired scheduled prompts. Off by default — set
 Modules:
   schedule  — schedule-string parsing (relative, interval, cron, ISO).
   storage   — atomic JSON-backed job store under ``$SAZON_CRON_DIR``.
-  delivery  — wrap final response, route to local/origin/slack/telegram.
+  delivery  — wrap final response, route to local/origin/slack.
   scheduler — 60s tick loop with file lock and in-flight de-dup.
   service   — in-process facade used by tool, slash command, and HTTP API.
   routes    — FastAPI APIRouter mounted under ``/cron``.

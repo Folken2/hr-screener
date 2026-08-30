@@ -27,8 +27,8 @@ The tool signature does not change. The agent does not learn what an ATS is — 
 calling one typed function and receiving a summary string. Everything below happens behind
 that call.
 
-**Why an outbox rather than a direct HTTP call inside the tool:** a candidate is on
-Telegram waiting for a reply. An ATS timeout must never become agent latency, and an ATS
+**Why an outbox rather than a direct HTTP call inside the tool:** a candidate is mid-conversation
+waiting for a reply. An ATS timeout must never become agent latency, and an ATS
 outage must never lose a screening the candidate already completed. The tool writes a row
 and returns; a worker drains it. This is the standard transactional-outbox pattern, and it
 is what makes delivery retryable and observable.

@@ -27,7 +27,7 @@ docker run --env-file .env -p 8000:8000 sazon-screener
 
 Set `API_KEY` in any non-local environment — the middleware enforces it on `/run_sse` and `/analytics` when present, and leaves `/health` public.
 
-One container serves the agent, the Telegram webhook, the voice WebSocket, and the analytics dashboard. There is no second service to deploy or monitor.
+One container serves the agent, the voice WebSocket, the cron scheduler and the analytics dashboard. There is no second service to deploy or monitor.
 
 ## Scaling to 10K candidates/week
 

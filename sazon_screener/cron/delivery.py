@@ -9,13 +9,11 @@ Supported delivery strings:
 * ``local``                — file-only, no message sent.
 * ``origin``               — re-use the gateway path the job was created from.
 * ``slack:<channel>``      — direct to a specific Slack channel via Composio.
-* ``telegram:<chat_id>``   — direct to a Telegram chat via Bot API.
 """
 
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass
 from typing import Any
 
@@ -68,18 +66,6 @@ async def _send_slack(channel: str, text: str) -> None:
     )
 
 
-async def _send_telegram(chat_id: str, text: str) -> None:
-    import httpx  # type: ignore[import-not-found]
-    token = os.environ.get("TELEGRAM_BOT_TOKEN")
-    if not token:
-        raise RuntimeError("TELEGRAM_BOT_TOKEN unset — telegram delivery unavailable")
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    async with httpx.AsyncClient(timeout=15) as client:
-        r = await client.post(url, json={"chat_id": chat_id, "text": text})
-        if r.status_code != 200:
-            raise RuntimeError(f"telegram sendMessage failed: {r.status_code} {r.text[:200]}")
-
-
 async def _send_origin(origin: dict[str, Any], text: str) -> None:
     platform = origin.get("platform")
     if platform == "slack":
@@ -87,12 +73,6 @@ async def _send_origin(origin: dict[str, Any], text: str) -> None:
         if not channel:
             raise RuntimeError("origin missing slack channel")
         await _send_slack(str(channel), text)
-        return
-    if platform == "telegram":
-        chat_id = origin.get("chat_id") or origin.get("channel")
-        if chat_id is None:
-            raise RuntimeError("origin missing telegram chat_id")
-        await _send_telegram(str(chat_id), text)
         return
     raise RuntimeError(f"unknown origin platform: {platform!r}")
 
@@ -126,10 +106,6 @@ async def deliver(
 
         if delivery.startswith("slack:"):
             await _send_slack(delivery.split(":", 1)[1], body)
-            return DeliveryResult(delivered=True, target=delivery)
-
-        if delivery.startswith("telegram:"):
-            await _send_telegram(delivery.split(":", 1)[1], body)
             return DeliveryResult(delivered=True, target=delivery)
 
         return DeliveryResult(

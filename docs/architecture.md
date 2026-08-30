@@ -5,12 +5,12 @@ screening flow it runs, and the record it writes.
 
 
 ```
-  Candidate (Telegram / ADK web UI / HTTP)
+  Candidate (ADK web UI / HTTP / voice WebSocket)
                 │
                 ▼
   FastAPI  ──  run_adk.py
   · API-key middleware      · /health, /debug-info
-  · Telegram gateway        · request-ID tracing
+  · request-ID tracing      · /analytics dashboard
                 │
                 ▼
   Google ADK  ──  LlmAgent (sazon_screener/agent.py)
@@ -36,7 +36,7 @@ ADK owns the conversation: session state, tool dispatch, plugin lifecycle. LiteL
 | `sazon_screener/skills/sazon-screener-flow/SKILL.md` | The screening SOP — 7 stages, validation, gates, edge cases, FAQ, output schema. |
 | `sazon_screener/tools/save_screening.py` | `FunctionTool`. Typed signature → ADK derives the schema the model must fill. Writes one timestamped JSON file per screening. |
 | `sazon_screener/config/llm.py` | `FAST_MODEL` / `REASONING_MODEL` as `LiteLlm` instances pointed at OpenRouter, plus retry and timeout config. |
-| `run_adk.py` | FastAPI entrypoint. Mounts ADK app, API-key auth, health checks, Telegram gateway router. |
+| `run_adk.py` | FastAPI entrypoint. Mounts the ADK app, API-key auth, health checks, analytics and the cron routes. |
 
 ## Screening flow
 
@@ -102,7 +102,7 @@ The skill directory name (`sazon-screener-flow`) must match the `name` field in 
 
 **Why Google ADK?** The screening problem is stateful multi-turn conversation producing a structured artifact — ADK's shape. Session state across turns is handled by the framework. `FunctionTool` derives its schema from the Python signature, so `save_screening_result`'s typed parameters *are* the output contract. Plugin/callback lifecycle means cost tracking, tracing, and guardrails live outside agent code. Rolling this by hand means rebuilding all three.
 
-**Why `openrouter/google/gemini-3.7-flash`?** Spanish quality first — this agent is Spanish-first with English code-switching, and Gemini handles both natively. Cost: at ~$0.375/M input tokens, 200 screenings/week is sub-dollar. Latency: a candidate on Telegram expects a reply in seconds, not tens of seconds. Behind OpenRouter, swapping models is an env-var edit.
+**Why `openrouter/google/gemini-3.7-flash`?** Spanish quality first — this agent is Spanish-first with English code-switching, and Gemini handles both natively. Cost: at ~$0.375/M input tokens, 200 screenings/week is sub-dollar. Latency: a candidate mid-chat expects a reply in seconds, not tens of seconds. Behind OpenRouter, swapping models is an env-var edit.
 
 **Why JSON files for screening records?** The right amount of infrastructure for a screening demo is none. Files are `cat`-able, `jq`-able, diffable, and they make the output contract visible. Deliberately the wrong choice at scale: 200/week is ~10k records/year, at which point Postgres or a direct ATS push becomes appropriate. `save_screening_result` is the swap boundary — change the implementation, nothing else changes.
 
@@ -122,11 +122,11 @@ Cost guard (per-turn pricing), trace (JSONL), context window, guardrails (exfil 
 sazon-screener/
 ├── docs/phase-1-process-design.md   # Phase 1 deliverable — process design
 ├── docs/ats-integration.md          # ATS integration spec (design only)
-├── run_adk.py                       # FastAPI entrypoint — auth, health, Telegram router
+├── run_adk.py                       # FastAPI entrypoint — auth, health, analytics, cron
 ├── run_convo_eval.py                # 11-scenario conversation eval harness
 ├── eval_results/                    # Committed eval transcripts (10 JSON files)
 ├── Dockerfile · railway.json        # Container build + Railway deploy config
-├── .env.example                     # OPENROUTER_API_KEY, DEV_MODE, TELEGRAM_*, …
+├── .env.example                     # OPENROUTER_API_KEY, DEV_MODE, SAZON_CRON_*, …
 ├── AGENTS.md · CLAUDE.md            # Coding-agent guidance (Claude Code, Cursor)
 │
 ├── sazon_screener/
@@ -138,7 +138,7 @@ sazon-screener/
 │   ├── tools/mark_stage.py          # Track completed screening stages
 │   ├── tools/schedule_followup.py   # Schedule re-engagement jobs
 │   ├── config/llm.py                # LiteLlm → OpenRouter → gemini-3.7-flash
-│   ├── gateways/                    # Telegram webhook, commands, voice transcription
+│   ├── gateways/                    # shared session/invocation helpers
 │   ├── plugins/                     # Cost guard, trace, context window, cache, resilience, …
 │   ├── guardrails/                  # exfil, command, sentiment, no-progress, repeated-failure
 │   ├── analytics/                   # Metrics, renderers, and the /analytics routes

@@ -24,7 +24,6 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from google.adk.cli.fast_api import get_fast_api_app
 from sazon_screener.config.logging import setup_logging, generate_request_id, request_id_var
-from sazon_screener.gateways import telegram as gw_telegram
 from sazon_screener.utils.auth import constant_time_equals
 
 # Optional: load .env automatically if python-dotenv is installed.
@@ -42,16 +41,13 @@ class APIKeyMiddleware(BaseHTTPMiddleware):
     """
     Bearer token / API key authentication for agent endpoints.
 
-    Public: ``/`` (agent info), ``/health``, ``/favicon.ico`` and
-    ``/gateways/*`` — the gateways carry their own per-provider secret (see
-    ``gateways.telegram._verify_secret``) because the caller is Telegram, which
-    cannot send our API key.
+    Public: ``/`` (agent info), ``/health`` and ``/favicon.ico``.
 
     Everything else requires auth, including ``/docs``, ``/openapi.json``,
     ``/debug-info`` and ``/analytics``.
     """
 
-    PUBLIC_PREFIXES = ("/health", "/favicon.ico", "/gateways")
+    PUBLIC_PREFIXES = ("/health", "/favicon.ico")
 
     def __init__(self, app, api_key: str):
         super().__init__(app)
@@ -348,7 +344,6 @@ def build_app() -> FastAPI:
     # cron fallback runner (see below) since it's a singleton.
     _harness = AgentHarness.get(app.state.app_name)
     app.state.runner = _harness.build_runner(agent=_root)
-    app.include_router(gw_telegram.router)
 
     # ── Analytics dashboard ──────────────────────────────────────────
     # Screening metrics are served by this same app at /analytics rather

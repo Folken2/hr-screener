@@ -1,7 +1,7 @@
 """Credential comparison helpers.
 
-Shared by the API-key middleware and the Telegram webhook, both of which
-compare a caller-supplied header against a configured secret.
+Shared by the API-key middleware and the voice WebSocket handshake, both of
+which compare a caller-supplied header against a configured secret.
 """
 
 from __future__ import annotations
