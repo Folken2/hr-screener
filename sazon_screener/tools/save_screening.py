@@ -206,6 +206,17 @@ def save_screening_result(
 
     logger.info("Screening saved: %s → %s", full_name, filename)
 
+    # A finished screening is not a candidate who went quiet: take it out of
+    # scope so the inactivity sweep never nudges someone already recorded.
+    session_id = getattr(getattr(tool_context, "session", None), "id", None)
+    if session_id:
+        try:
+            from ..activity import close_session
+
+            close_session(str(session_id), reason="screening_saved")
+        except Exception:
+            logger.exception("activity: could not close session %s", session_id)
+
     return {
         "success": True,
         "file_path": str(file_path),

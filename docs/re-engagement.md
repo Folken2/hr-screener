@@ -47,6 +47,43 @@ the same reasoning applies.
 **The scheduler only runs inside `python run_adk.py`** — it starts from the FastAPI lifespan.
 Jobs created under `adk web` are stored but never fire.
 
+### Two triggers
+
+| Trigger | Fires when | Set up by |
+|---|---|---|
+| **Announced absence** | the candidate says they'll be away ("viajo mañana, te escribo luego") | the agent calls `schedule_followup` mid-conversation |
+| **Inactivity** | the candidate simply stops replying for N minutes | the cron tick sweeps quiet sessions — opt-in, off by default |
+
+The inactivity sweep needs an activity trail, so `SessionActivityPlugin` stamps each session
+on every turn (`data/sessions/activity.json`). Each tick, sessions quiet longer than the
+threshold become ordinary cron jobs carrying the session to resume — inheriting the job
+store, delivery and output capture rather than growing a second execution path.
+
+```bash
+SAZON_INACTIVITY_ENABLED=1
+SAZON_INACTIVITY_MINUTES=30          # idle threshold; 1-2 for a demo
+SAZON_INACTIVITY_MAX_ATTEMPTS=1      # nudges per candidate
+SAZON_INACTIVITY_ABANDON_HOURS=48    # past this, mark abandoned instead of chasing
+SAZON_INACTIVITY_QUIET_HOURS=22-8    # do-not-disturb, in Europe/Madrid
+```
+
+What stops it running away:
+
+- **The agent's own follow-up does not count as activity.** It goes through the same runner,
+  so `after_run_callback` fires for it too — stamping the session there would reset the
+  attempts budget and queue another nudge every tick, forever. The plugin checks the cron
+  isolation marker and skips. A live run caught this: one quiet session produced a second
+  job before the guard existed.
+- **A saved screening closes the session**, so a finished candidate is never chased.
+- **Quiet hours** are evaluated in `Europe/Madrid` — one reference zone, because the record
+  has no city until the city stage completes and a nudge is most useful before then. A v1
+  limitation: a Monterrey candidate is judged on Spanish clock time.
+- **Past the abandon cutoff** the session is marked `abandoned`, not messaged.
+
+**In the dev UI there is no push channel**, so the follow-up runs *inside the candidate's own
+session* and appears when you reload it — which is how the demo shows it. A gateway-backed
+session (Slack) delivers outward instead.
+
 ## Try it yourself
 
 ```bash

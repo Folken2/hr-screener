@@ -91,6 +91,9 @@ stream (PCM 16 kHz in / 24 kHz out); the dev UI is the normal way in.
 SAZON_CRON_ENABLED=1
 SAZON_CRON_TICK_SECONDS=60
 SESSION_SERVICE_URI=sqlite+aiosqlite:///./.adk/sessions.db   # so a follow-up resumes the real conversation
+
+SAZON_INACTIVITY_ENABLED=1        # also follow up candidates who just go quiet
+SAZON_INACTIVITY_MINUTES=30       # 1-2 for a demo
 ```
 
 The tick loop only runs inside `run_adk.py`. [Details](docs/re-engagement.md).
@@ -179,7 +182,7 @@ Honest about what has actually been run:
 |---|---|
 | Screening flow, validation, storage | Exercised by the eval suite and unit tests |
 | Voice (Gemini Live) | Verified end to end against the live API |
-| Re-engagement scheduler | Verified end to end — a job fires and resumes the candidate's conversation |
+| Re-engagement scheduler | Verified end to end — both triggers: an announced absence, and a candidate who simply goes quiet |
 | Analytics, traces, guardrails | Covered by unit tests |
 | Deployment (Docker / Railway) | Configured, **never deployed** |
 

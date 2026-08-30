@@ -20,7 +20,7 @@ import asyncio
 import logging
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable
 
 from . import storage
@@ -35,6 +35,29 @@ ENV_ENABLED = "SAZON_CRON_ENABLED"
 ENV_TICK_SECONDS = "SAZON_CRON_TICK_SECONDS"
 DEFAULT_TICK_SECONDS = 60.0
 
+# ── Inactivity re-engagement ─────────────────────────────────────────
+# schedule_followup covers a candidate who *announces* an absence. This
+# covers the one who just stops replying: each tick sweeps sessions that
+# have gone quiet and turns them into ordinary cron jobs.
+ENV_INACTIVITY = "SAZON_INACTIVITY_ENABLED"
+ENV_INACTIVITY_MINUTES = "SAZON_INACTIVITY_MINUTES"
+ENV_INACTIVITY_ATTEMPTS = "SAZON_INACTIVITY_MAX_ATTEMPTS"
+ENV_INACTIVITY_ABANDON_HOURS = "SAZON_INACTIVITY_ABANDON_HOURS"
+ENV_INACTIVITY_QUIET = "SAZON_INACTIVITY_QUIET_HOURS"
+
+DEFAULT_IDLE_MINUTES = 30.0
+DEFAULT_MAX_ATTEMPTS = 1
+DEFAULT_ABANDON_HOURS = 48.0
+DEFAULT_QUIET_HOURS = (22, 8)
+
+_FOLLOWUP_PROMPT = (
+    "El candidato lleva un rato sin responder. Retoma la conversación con "
+    "naturalidad y sin reproches: un mensaje breve, cálido, que reconozca la "
+    "pausa y repita SOLO la última pregunta pendiente. No repitas etapas ya "
+    "respondidas y no empieces la entrevista de nuevo. Si no hubo ninguna "
+    "pregunta pendiente, ofrece continuar cuando le venga bien."
+)
+
 
 # Type alias: the runner-invoker signature. Returns the agent's final text.
 RunnerInvoker = Callable[[str, str], Awaitable[str]]
@@ -42,6 +65,88 @@ RunnerInvoker = Callable[[str, str], Awaitable[str]]
 
 def is_enabled() -> bool:
     return os.environ.get(ENV_ENABLED, "").lower() in ("1", "true", "yes")
+
+
+def inactivity_enabled() -> bool:
+    return os.environ.get(ENV_INACTIVITY, "").lower() in ("1", "true", "yes")
+
+
+def _float_env(name: str, default: float) -> float:
+    try:
+        return float(os.environ.get(name, "") or default)
+    except ValueError:
+        return default
+
+
+def _quiet_hours() -> tuple[int, int]:
+    raw = os.environ.get(ENV_INACTIVITY_QUIET, "")
+    try:
+        start, end = (int(p) for p in raw.split("-", 1))
+        return start, end
+    except (ValueError, AttributeError):
+        return DEFAULT_QUIET_HOURS
+
+
+def sweep_inactive_sessions(*, now: datetime | None = None) -> int:
+    """Turn quiet screening sessions into follow-up jobs. Returns how many.
+
+    Opt-in via SAZON_INACTIVITY_ENABLED. Each due session becomes a normal
+    cron job carrying the session to resume, so it inherits the job store,
+    delivery and output capture rather than growing a second run path.
+    """
+    if not inactivity_enabled():
+        return 0
+
+    from ..activity import (
+        due_for_followup,
+        expired,
+        load_entries,
+        mark_abandoned,
+        mark_followed_up,
+    )
+
+    now = now or _now()
+    entries = load_entries()
+
+    # Give up on the truly cold ones before considering follow-ups, so a
+    # stale session is marked once instead of re-examined every tick.
+    abandon_after = timedelta(hours=_float_env(ENV_INACTIVITY_ABANDON_HOURS, DEFAULT_ABANDON_HOURS))
+    for entry in expired(entries, now=now, abandon_after=abandon_after):
+        mark_abandoned(entry.session_id)
+        logger.info("cron: session %s abandoned after %.0fh quiet",
+                    entry.session_id, abandon_after.total_seconds() / 3600)
+
+    due = due_for_followup(
+        load_entries(),
+        now=now,
+        idle_after=timedelta(minutes=_float_env(ENV_INACTIVITY_MINUTES, DEFAULT_IDLE_MINUTES)),
+        max_attempts=int(_float_env(ENV_INACTIVITY_ATTEMPTS, DEFAULT_MAX_ATTEMPTS)),
+        abandon_after=abandon_after,
+        quiet_hours=_quiet_hours(),
+    )
+
+    service = get_service()
+    created = 0
+    for entry in due:
+        try:
+            service.create_job(
+                name=f"inactivity_{entry.session_id[:16]}",
+                prompt=_FOLLOWUP_PROMPT,
+                schedule="30s",
+                # No push channel for a browser session: the follow-up runs
+                # inside the candidate's own conversation, so it shows up in
+                # the session itself. A gateway-backed session delivers.
+                delivery="origin" if entry.origin else "local",
+                origin=entry.origin,
+                session={"user_id": entry.user_id, "session_id": entry.session_id},
+            )
+        except Exception:
+            logger.exception("cron: could not queue follow-up for %s", entry.session_id)
+            continue
+        mark_followed_up(entry.session_id)
+        created += 1
+        logger.info("cron: queued inactivity follow-up for session %s", entry.session_id)
+    return created
 
 
 def _now() -> datetime:
@@ -163,6 +268,12 @@ async def tick_once(invoker: RunnerInvoker, *, in_flight: set[str]) -> int:
 
 async def _do_tick(invoker: RunnerInvoker, *, in_flight: set[str]) -> int:
     now = _now()
+    # Quiet sessions become jobs first, so a due follow-up runs on this same
+    # tick rather than waiting for the next one.
+    try:
+        sweep_inactive_sessions(now=now)
+    except Exception:
+        logger.exception("cron: inactivity sweep failed")
     service = get_service()
     jobs = service.list_jobs()
     due: list[dict[str, Any]] = []

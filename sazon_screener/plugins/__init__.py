@@ -31,6 +31,7 @@ from .tool_events import ToolEventsPlugin
 from .resilience_plugin import ResiliencePlugin
 from .cron_isolation_plugin import CronIsolationPlugin
 from .memory_plugin import MemoryPlugin
+from .session_activity_plugin import SessionActivityPlugin
 from .trace_plugin import TracePlugin
 
 from sazon_screener.guardrails import GuardrailsPlugin
@@ -38,6 +39,9 @@ from sazon_screener.guardrails import GuardrailsPlugin
 # ── Pre-configured instances (importable as dotted paths by ADK) ─────
 
 memory = MemoryPlugin()
+# Records last-activity per session so the cron tick can find candidates
+# who went quiet (see cron.scheduler.sweep_inactive_sessions).
+session_activity = SessionActivityPlugin()
 cost_guard = CostGuardPlugin()
 context_window = ContextWindowPlugin()
 trace = TracePlugin()
@@ -65,6 +69,7 @@ replay = ReplayPlugin()
 # Ordered list of dotted paths for get_fast_api_app(extra_plugins=...).
 PLUGIN_PATHS = [
     "sazon_screener.plugins.memory",
+    "sazon_screener.plugins.session_activity",
     "sazon_screener.plugins.cost_guard",
     "sazon_screener.plugins.context_window",
     "sazon_screener.plugins.trace",
@@ -86,6 +91,7 @@ PLUGIN_PATHS = [
 # since App requires BasePlugin instances, not importable path strings.
 PLUGIN_INSTANCES = [
     memory,
+    session_activity,
     cost_guard,
     context_window,
     trace,
