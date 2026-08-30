@@ -28,12 +28,11 @@ sazon-screener/
 │   ├── gateways/                 # shared session/invocation helpers
 │   ├── plugins/                  # CostGuard, TracePlugin, ContextWindow, Cache, resilience
 │   ├── guardrails/               # exfil_guard, command_guard, command_safety
-│   ├── memory/                   # OrgMemoryService (profile, consolidation, review)
+│   ├── state/memory.py           # Markdown long-term memory (save/recall/update)
 │   ├── cron/                     # Cron scheduler, delivery, isolation, routes
 │   ├── callbacks/                # ADK callback handlers
 │   ├── state/                    # Query cache, session memory
 │   ├── streaming.py              # Gemini Live API (WebSocket voice)
-│   └── soul/SOUL.md              # Agent identity / soul
 │
 ├── tests/test_agent.py           # Record/replay golden conversation tests
 ├── eval_results/                 # Committed eval transcripts (10 JSON files)

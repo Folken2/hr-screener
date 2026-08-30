@@ -34,7 +34,7 @@ TOPICS_DIR = "topics"
 def _memory_dir() -> Path:
     """Return configured memory directory (reads env var on each call)."""
     # Prefer config/paths.memory_dir() so deployment volumes work uniformly
-    # with SOUL/SKILLS overrides; fall back to the legacy default if the
+    # with the SKILLS_DIR override; fall back to the legacy default if the
     # paths module is missing for any reason.
     try:
         from ..config.paths import memory_dir as _resolved

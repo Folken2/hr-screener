@@ -133,7 +133,6 @@ sazon-screener/
 │   ├── agent.py                     # LlmAgent + LazySkillToolset + guardrail/sentiment callbacks
 │   ├── prompt/instructions.py       # Identity, tone, language rules
 │   ├── skills/sazon-screener-flow/SKILL.md  # Screening SOP: stages, gates, FAQ, output schema
-│   ├── soul/SOUL.md                 # Persona baseline
 │   ├── tools/save_screening.py      # FunctionTool → data/screenings/*.json
 │   ├── tools/mark_stage.py          # Track completed screening stages
 │   ├── tools/schedule_followup.py   # Schedule re-engagement jobs
@@ -142,7 +141,7 @@ sazon-screener/
 │   ├── plugins/                     # Cost guard, trace, context window, cache, resilience, …
 │   ├── guardrails/                  # exfil, command, sentiment, no-progress, repeated-failure
 │   ├── analytics/                   # Metrics, renderers, and the /analytics routes
-│   ├── memory/ · state/             # Profile, consolidation, session state, query cache
+│   ├── state/                       # Markdown long-term memory, session state
 │   ├── cron/                        # Re-engagement scheduling and delivery
 │   └── utils/                       # Date handling, resilience, credential comparison
 │

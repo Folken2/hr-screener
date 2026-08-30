@@ -209,20 +209,14 @@ async def _start_cron_scheduler(app: FastAPI) -> None:
 
 @asynccontextmanager
 async def app_lifespan(app: FastAPI):
-    """Start/stop the background schedulers around the server's lifetime."""
+    """Start/stop the cron scheduler around the server's lifetime."""
     from sazon_screener.cron import scheduler as cron_scheduler
-    from sazon_screener.memory import consolidation as _consolidation
 
     await _start_cron_scheduler(app)
-    # Periodic dedupe/reconcile of accumulated memories into a structured
-    # user profile. Opt-in via SAZON_MEMORY_CONSOLIDATION=1; runs off the
-    # same lightweight scheduler pattern as cron (not Cloud Scheduler).
-    _consolidation.start_consolidation_scheduler()
     try:
         yield
     finally:
         await cron_scheduler.stop_scheduler()
-        await _consolidation.stop_consolidation_scheduler()
 
 
 # ── Main ─────────────────────────────────────────────────────────────

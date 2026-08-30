@@ -1,13 +1,10 @@
 """
 Path resolution for sazon-screener.
 
-All writable surfaces (SOUL.md, AWAKENING.md, skills/, memory/) can be
-overridden via env vars so a deployment volume (Railway / Fly / Render)
-works without code changes.
+All writable surfaces (skills/, memory/) can be overridden via env vars so
+a deployment volume (Railway / Fly / Render) works without code changes.
 
 Env vars:
-    SOUL_FILE       path to SOUL.md         (default: sazon_screener/soul/SOUL.md)
-    AWAKENING_FILE  path to AWAKENING.md   (default: sazon_screener/soul/AWAKENING.md, persona only)
     SKILLS_DIR      path to skills/         (default: sazon_screener/skills/)
     MEMORY_DIR      path to memory/         (default: ./memory, read by state/memory.py)
 
@@ -24,21 +21,11 @@ from pathlib import Path
 _PKG = Path(__file__).parent.parent  # sazon_screener/
 
 # ── Seed locations (immutable, in-repo) ──────────────────────────────
-SEED_SOUL_FILE: Path = _PKG / "soul" / "SOUL.md"
-SEED_AWAKENING_FILE: Path = _PKG / "soul" / "AWAKENING.md"
 SEED_SKILLS_DIR: Path = _PKG / "skills"
 SEED_MEMORY_DIR: Path = _PKG.parent / "memory"
 
 
 # ── Runtime locations (env-overridable) ──────────────────────────────
-def soul_file() -> Path:
-    return Path(os.getenv("SOUL_FILE", str(SEED_SOUL_FILE)))
-
-
-def awakening_file() -> Path:
-    return Path(os.getenv("AWAKENING_FILE", str(SEED_AWAKENING_FILE)))
-
-
 def skills_dir() -> Path:
     return Path(os.getenv("SKILLS_DIR", str(SEED_SKILLS_DIR)))
 

@@ -22,7 +22,6 @@ from .config.seed import seed_volume_if_empty
 from .guardrails.command_guard import command_guard_callback
 from .guardrails.exfil_guard import exfil_guard
 from .guardrails.sentiment_guard import sentiment_callback
-from .memory.review_fork import review_fork_callback
 from .tools import get_tools
 from .prompt.instructions import get_agent_instruction
 
@@ -125,8 +124,4 @@ root_agent = LlmAgent(
     # tool hook.
     before_model_callback=[sentiment_callback],
     before_tool_callback=[exfil_guard, command_guard_callback],
-    # Fire-and-forget memory self-improvement judge (opt-in via
-    # SAZON_MEMORY_REVIEW_FORK=1). Never blocks the reply; the judge runs on
-    # the SiblingRunner plugin and has no after_agent chain of its own.
-    after_agent_callback=[review_fork_callback],
 )

@@ -32,10 +32,8 @@ from .resilience_plugin import ResiliencePlugin
 from .cron_isolation_plugin import CronIsolationPlugin
 from .memory_plugin import MemoryPlugin
 from .trace_plugin import TracePlugin
-from .skill_curator_plugin import SkillCuratorPlugin
 
 from sazon_screener.guardrails import GuardrailsPlugin
-from sazon_screener.memory import SIBLING_RUNNER
 
 # ── Pre-configured instances (importable as dotted paths by ADK) ─────
 
@@ -63,15 +61,8 @@ self_healing = ReflectAndRetryToolPlugin(
 save_files = SaveFilesAsArtifactsPlugin()
 recordings = RecordingsPlugin()
 replay = ReplayPlugin()
-skill_curator = SkillCuratorPlugin()
-# Owns the fire-and-forget lifecycle for the memory review fork and drains
-# in-flight judge runs at shutdown. No-op until SAZON_MEMORY_REVIEW_FORK=1.
-sibling_runner = SIBLING_RUNNER
 
 # Ordered list of dotted paths for get_fast_api_app(extra_plugins=...).
-# skill_curator is intentionally last — it observes the trajectory built by
-# every plugin/agent above. Opt-in via SAZON_SKILL_CURATOR=1; otherwise it
-# no-ops, so it's always safe to leave in the chain.
 PLUGIN_PATHS = [
     "sazon_screener.plugins.memory",
     "sazon_screener.plugins.cost_guard",
@@ -88,8 +79,6 @@ PLUGIN_PATHS = [
     "sazon_screener.plugins.save_files",
     "sazon_screener.plugins.recordings",
     "sazon_screener.plugins.replay",
-    "sazon_screener.plugins.skill_curator",
-    "sazon_screener.plugins.sibling_runner",
 ]
 
 # Same plugins as PLUGIN_PATHS, as instances rather than dotted import paths.
@@ -111,8 +100,6 @@ PLUGIN_INSTANCES = [
     save_files,
     recordings,
     replay,
-    skill_curator,
-    sibling_runner,
 ]
 
 __all__ = [
@@ -124,7 +111,6 @@ __all__ = [
     "CronIsolationPlugin",
     "TracePlugin",
     "ContextWindowPlugin",
-    "SkillCuratorPlugin",
     "GuardrailsPlugin",
     "PLUGIN_PATHS",
     "PLUGIN_INSTANCES",
