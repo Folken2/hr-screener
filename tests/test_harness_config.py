@@ -29,3 +29,44 @@ class TestCompactionConfig:
         cfg = AgentHarness.get("test-app").compaction_config
 
         assert (cfg.compaction_interval is None) == (cfg.overlap_size is None)
+
+
+class TestSessionStoreSharing:
+    """A cron run must be able to see a conversation the UI created.
+
+    In DEV_MODE the ADK app and our own runner each build a private
+    InMemorySessionService, so a scheduled follow-up wakes up with no
+    history. Pointing SESSION_SERVICE_URI at one store (e.g. sqlite) has to
+    be honored on BOTH sides, and must not carry Postgres-only connect args.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _fresh_harness(self):
+        AgentHarness.reset()
+        yield
+        AgentHarness.reset()
+
+    def test_dev_mode_still_defaults_to_in_memory(self, monkeypatch):
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.delenv("SESSION_SERVICE_URI", raising=False)
+        assert AgentHarness.get("t").session_service_uri is None
+
+    def test_dev_mode_honors_an_explicit_session_uri(self, monkeypatch, tmp_path):
+        uri = f"sqlite+aiosqlite:///{tmp_path}/sessions.db"
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("SESSION_SERVICE_URI", uri)
+        harness = AgentHarness.get("t")
+        assert harness.session_service_uri == uri
+        assert type(harness.session_service).__name__ == "DatabaseSessionService"
+
+    def test_sqlite_gets_no_postgres_ssl_args(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("SESSION_SERVICE_URI", f"sqlite+aiosqlite:///{tmp_path}/s.db")
+        assert AgentHarness.get("t").session_db_kwargs == {}
+
+    def test_postgres_keeps_ssl_args(self, monkeypatch):
+        monkeypatch.setenv("DEV_MODE", "false")
+        monkeypatch.setenv("SESSION_SERVICE_URI", "postgresql://u:p@h/db")
+        assert AgentHarness.get("t").session_db_kwargs == {
+            "connect_args": {"ssl": "require"}
+        }

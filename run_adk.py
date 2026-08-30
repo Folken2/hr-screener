@@ -163,6 +163,13 @@ def add_endpoints(app: FastAPI) -> None:
 # Runners/Apps and exposes extra_plugins for get_fast_api_app.
 
 
+# The ADK web UI derives the app name from the agent package directory
+# (``sazon_screener``) and keys sessions on (app_name, user_id, session_id).
+# Our runner MUST use the same string, or a cron follow-up resumes a
+# different — empty — session than the one the conversation happened in.
+APP_NAME = "sazon_screener"
+
+
 # ── Lifespan ─────────────────────────────────────────────────────────
 #
 # Startup/shutdown work MUST live in a lifespan, not ``@app.on_event``.
@@ -184,7 +191,7 @@ async def _start_cron_scheduler(app: FastAPI) -> None:
         try:
             from sazon_screener.agent import root_agent as _cron_root
             from sazon_screener.harness import AgentHarness
-            app.state.app_name = getattr(app.state, "app_name", "sazon-screener")
+            app.state.app_name = getattr(app.state, "app_name", APP_NAME)
             _harness = AgentHarness.get(app.state.app_name)
             # Wire OrgMemoryService when a memory DB is configured; None
             # (markdown fallback) otherwise.
@@ -247,8 +254,8 @@ def build_app() -> FastAPI:
         from sazon_screener.agent import root_agent
         from sazon_screener.config.llm import LIVE_MODEL
 
-        app = FastAPI(title="sazon-screener", lifespan=app_lifespan)
-        app_name = "sazon-screener"
+        app = FastAPI(title=APP_NAME, lifespan=app_lifespan)
+        app_name = APP_NAME
         harness = AgentHarness.get(app_name)
         print(f"[ADK] STREAMING + {'DEV' if dev_mode else 'PRODUCTION'} mode "
               f"({'in-memory' if dev_mode else 'database'} sessions)")
@@ -292,14 +299,14 @@ def build_app() -> FastAPI:
         # ── Standard mode: use get_fast_api_app, wired via AgentHarness ──
         from sazon_screener.harness import AgentHarness
 
-        harness = AgentHarness.get("sazon-screener")
+        harness = AgentHarness.get(APP_NAME)
         print(f"[ADK] {'DEVELOPMENT' if dev_mode else 'PRODUCTION'} mode "
               f"({'in-memory' if dev_mode else 'database'} sessions)")
         app = get_fast_api_app(
             lifespan=app_lifespan,
             agents_dir=agents_dir,
             session_service_uri=harness.session_service_uri,
-            session_db_kwargs={"connect_args": {"ssl": "require"}},
+            session_db_kwargs=harness.session_db_kwargs,
             artifact_service_uri=harness.artifact_service_uri,
             use_local_storage=not dev_mode,
             # ADK_WEB=true serves ADK's built-in dev UI at /dev-ui/ from
@@ -333,7 +340,7 @@ def build_app() -> FastAPI:
         print("[ADK] WARNING: No API_KEY set — endpoints are unauthenticated")
 
     add_endpoints(app)
-    app.state.app_name = "sazon-screener"
+    app.state.app_name = APP_NAME
     from sazon_screener.agent import root_agent as _root
     from sazon_screener.harness import AgentHarness
     # AgentHarness is the one place session/artifact services and

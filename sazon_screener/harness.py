@@ -102,13 +102,32 @@ class AgentHarness:
 
     @property
     def session_service_uri(self) -> Optional[str]:
-        """URI for get_fast_api_app(session_service_uri=...). None in dev mode."""
-        if self.dev_mode:
-            return None
+        """URI for get_fast_api_app(session_service_uri=...).
+
+        In dev mode this is normally ``None`` (in-memory sessions). Setting
+        ``SESSION_SERVICE_URI`` anyway — e.g. ``sqlite:///./.adk/sessions.db``
+        — is honored, which is what makes the ADK web UI and our own runner
+        share ONE store: without it each builds a private in-memory service
+        and a scheduled follow-up can't see the conversation that created it.
+        """
         uri = os.getenv("SESSION_SERVICE_URI")
+        if self.dev_mode:
+            return _normalize_to_asyncpg_uri(uri) if uri else None
         if not uri:
             raise RuntimeError("SESSION_SERVICE_URI is required in production (DEV_MODE=false).")
         return _normalize_to_asyncpg_uri(uri)
+
+    @property
+    def session_db_kwargs(self) -> dict:
+        """``session_db_kwargs`` for get_fast_api_app: Postgres-only options.
+
+        The ``ssl`` connect arg is asyncpg-specific — passing it to a sqlite
+        engine raises at connect time.
+        """
+        uri = self.session_service_uri or ""
+        if uri.startswith("postgresql"):
+            return {"connect_args": {"ssl": "require"}}
+        return {}
 
     @property
     def artifact_service_uri(self) -> Optional[str]:
@@ -129,7 +148,8 @@ class AgentHarness:
         return self._session_service
 
     def _build_session_service(self) -> BaseSessionService:
-        if self.dev_mode:
+        uri = self.session_service_uri
+        if uri is None:
             from google.adk.sessions import InMemorySessionService
 
             return InMemorySessionService()
@@ -137,8 +157,8 @@ class AgentHarness:
         from google.adk.sessions import DatabaseSessionService
 
         return DatabaseSessionService(
-            db_url=self.session_service_uri,
-            connect_args={"ssl": "require"},
+            db_url=uri,
+            **self.session_db_kwargs,
         )
 
     @property
