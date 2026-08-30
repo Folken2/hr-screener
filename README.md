@@ -16,7 +16,8 @@ and re-asks when an answer is ambiguous.
 
 Each completed screening writes `data/screenings/<date>_<name>.json` plus a conversation
 trace. Ten verbatim transcripts — including the disqualification, code-switching and
-re-engagement paths — are in [`eval_results/`](eval_results/).
+re-engagement paths — are in [`eval_results/`](eval_results/); they predate a rename, so the
+agent introduces itself there as *Carlos* rather than *Lucía*.
 
 ## Quickstart
 
@@ -50,7 +51,7 @@ supplied as a **skill** rather than baked into the prompt:
 | `prompt/instructions.py` | Identity, tone, language rules — who Lucía is |
 | `skills/sazon-screener-flow/SKILL.md` | The seven-stage flow, validation, FAQ — what she does |
 | `tools/save_screening.py` | The output contract: a typed signature that rejects bad records |
-| `run_adk.py` | FastAPI entrypoint — auth, health, gateways, analytics, scheduler lifespan |
+| `run_adk.py` | FastAPI entrypoint — auth, health, analytics, cron routes, scheduler lifespan |
 
 Splitting the two means the screening procedure can change without touching the agent's
 voice, and it hot-reloads between turns. Validation lives in the tool signature, not only in
@@ -66,8 +67,8 @@ the output record.
 ## Testing
 
 ```bash
-python -m pytest tests/ -q          # ~145 tests, no LLM calls, no cost
-python run_convo_eval.py            # 10 conversation scenarios against the live model
+python -m pytest tests/ -q          # 152 tests, no LLM calls, no cost
+python run_convo_eval.py            # 11 conversation scenarios against the live model
 python run_convo_eval.py 03-dq      # one scenario
 ```
 

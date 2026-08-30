@@ -59,7 +59,7 @@ Never skip step 1. The mark stage call must happen BEFORE the save call, even (e
 
 | Edge Case | Handling |
 |-----------|----------|
-| Silence / no response | Follow-up after 1-2 min. 3 follow-ups → "ping when ready", no save |
+| Silence / no response | No hay detección de silencio: si el candidato avisa de una ausencia, programa **un** seguimiento con `schedule_followup`. Sin aviso, la conversación queda abierta y no se guarda nada |
 | Ambiguous answers | Re-prompt with concrete options. Don't interpret |
 | Language switch | Detect and match. Set `language` field when saving |
 | Job questions | Responde brevemente desde la sección FAQ de esta skill y redirige |

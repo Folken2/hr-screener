@@ -162,6 +162,71 @@ def _event(author, text):
     return SimpleNamespace(author=author, content=SimpleNamespace(parts=[SimpleNamespace(text=text)]))
 
 
+class TestEarlyDisqualificationDoesNotForceFabrication:
+    """A candidate disqualified at the licence gate never reaches stages 3-7.
+
+    The tool used to reject the honest "unanswered" record because
+    availability/preferred_schedule were not in the enum — and the error
+    listed the legal values, so the model re-sent the call with invented
+    ones. Eval 02 shows exactly that: a second save carrying city=Madrid,
+    availability=full-time for a candidate who said only "Laura Sánchez"
+    and that they have no licence.
+    """
+
+    def _unanswered(self, **overrides):
+        return _valid(
+            full_name="Laura Sánchez",
+            has_drivers_license=False,
+            city="N/A",
+            availability="N/A",
+            preferred_schedule="N/A",
+            delivery_experience_years=None,
+            delivery_platform=None,
+            start_date="N/A",
+            disqualified=True,
+            disqualification_reason="No cuenta con carnet de conducir vigente",
+            **overrides,
+        )
+
+    def test_saves_when_later_stages_were_never_asked(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("sazon_screener.tools.save_screening._screenings_dir", lambda: tmp_path)
+
+        result = save_screening_result(**self._unanswered())
+
+        assert result["success"] is True, result
+
+    def test_unanswered_fields_persist_as_null_not_a_sentinel(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("sazon_screener.tools.save_screening._screenings_dir", lambda: tmp_path)
+
+        save_screening_result(**self._unanswered())
+
+        record = json.loads(next(tmp_path.glob("*.json")).read_text())
+        assert record["availability"] is None
+        assert record["preferred_schedule"] is None
+        assert record["city"] is None
+
+    def test_summary_omits_stages_that_were_never_asked(self, tmp_path, monkeypatch):
+        """The agent reads this summary back to the candidate — "Ciudad: N/A"
+        for someone rejected on licence is noise, not information."""
+        monkeypatch.setattr("sazon_screener.tools.save_screening._screenings_dir", lambda: tmp_path)
+
+        result = save_screening_result(**self._unanswered())
+
+        assert "N/A" not in result["summary"]
+        assert "Laura Sánchez" in result["summary"]
+        assert "DESCALIFICADO" in result["summary"]
+        assert "No cuenta con carnet" in result["summary"]
+
+    def test_a_qualified_record_still_rejects_a_bogus_availability(self, tmp_path, monkeypatch):
+        """The carve-out must not become a hole for records that count."""
+        monkeypatch.setattr("sazon_screener.tools.save_screening._screenings_dir", lambda: tmp_path)
+
+        result = save_screening_result(**_valid(availability="N/A"))
+
+        assert result["success"] is False
+        assert "availability" in result["error"]
+
+
 class TestLatestUserText:
     def test_reads_the_most_recent_user_event(self):
         session = SimpleNamespace(events=[

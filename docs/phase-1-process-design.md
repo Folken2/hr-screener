@@ -103,10 +103,13 @@ The agent produces a structured JSON object:
 
 ### Candidate stops responding mid-conversation
 
-- After each candidate message, wait for a response. If none within ~60 seconds, send one follow-up.
-- After 3 follow-ups with no response, send a "ping me when you're ready" message and stop. Do not save.
 - If the candidate announced they'd be away ("viajo mañana, te escribo luego"), schedule a follow-up in 48h (or their timeframe + 24h margin). On return, acknowledge the pause naturally and continue exactly where the conversation left off.
-- Maximum 2 automatic re-engagement attempts; after that, the candidate is closed.
+- One follow-up per announced absence. There are no automatic retries and no automatic close: an unanswered follow-up leaves the conversation open for a recruiter to pick up.
+
+> **Designed but not built.** The timed ladder below (a nudge at 60s, then 120s, then 180s,
+> then close) assumes silence detection, which Phase 2 does not implement — nothing watches
+> for the absence of a reply. Re-engagement is agent-initiated and hour-granular:
+> `schedule_followup(hours=48)`. The ladder stays here as the intended end state.
 
 ### Invalid or ambiguous answers
 
@@ -191,7 +194,7 @@ The same conversation flow applies to voice interaction. Key differences:
 
 - Turn length: shorter utterances (voice is slower than text)
 - Confirmation: verbal acknowledgments replace emojis
-- Audio capture: 16kHz PCM via browser WebRTC, streamed to the ADK multimodal API
+- Audio capture: 16 kHz PCM captured with `getUserMedia`, streamed over a WebSocket to the ADK Live API
 - Language detection: automatic from audio stream
 - The voice client (HTML/JS) is already scaffolded in the repository
 
@@ -200,6 +203,8 @@ The same conversation flow applies to voice interaction. Key differences:
 ## 8. Bonus: Re-engagement Flow
 
 For candidates who pause mid-conversation:
+
+*(Intended end state — see the note above; Phase 2 ships the announced-absence path only.)*
 
 ```
 Silence detected (no response)

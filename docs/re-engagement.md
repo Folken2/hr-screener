@@ -29,7 +29,7 @@ lives on the `/cron` HTTP routes, not in the model's toolset:
 All of it — tool and routes — goes through one `CronService` and one store
 (`~/.sazon/cron/jobs.json`, override with `SAZON_CRON_DIR`).
 
-**Enabling it.** All three are off by default:
+**Enabling it.** Two switches and a tuning knob — the switches are off by default, and the tick interval defaults to 60s:
 
 ```bash
 # .env
@@ -97,5 +97,5 @@ the candidate's own conversation with history — works regardless of delivery.
 |---|---|
 | No `cron: scheduler started` line | `SAZON_CRON_ENABLED` unset, or you're running `adk web` |
 | Job fires but the agent asks the candidate's name again | No shared session store (`SESSION_SERVICE_URI`) |
-| Job fires, `last_error: null`, candidate never hears from it | `delivery: origin` with no origin — created straight through `POST /cron/jobs`, or scheduled from a browser session |
+| Job runs but nothing is delivered (`last_error: no origin metadata stored on the job`) | `delivery: origin` with no origin recorded — created straight through `POST /cron/jobs` (which cannot set a session), or scheduled from a browser session |
 | `status: pending` and never runs | `SAZON_CRON_HITL_CREATE=1` — confirm it with `POST /cron/jobs/{id}/confirm` |

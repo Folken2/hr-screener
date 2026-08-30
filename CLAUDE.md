@@ -4,6 +4,7 @@
 
 ```bash
 uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
+# no uv? python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 cp .env.example .env  # add OPENROUTER_API_KEY
 DEV_MODE=true python run_adk.py             # agent on :8000
 ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
@@ -17,12 +18,12 @@ nuvel dashboard                             # trace dashboard on :8765
 - **Prompt vs Skill**: `instructions.py` = identity/tone, `SKILL.md` = screening flow logic. Edits to the screening flow go in the skill, not the prompt
 - **Python 3.11+**, no external DB in DEV_MODE
 - **Model**: `openrouter/google/gemini-3.7-flash`. Override via `FAST_MODEL` env var
-- **Tests use record/replay**: `RECORD=true` to capture, no env to replay (deterministic, zero cost)
+- **`tests/test_agent.py` uses record/replay**: `RECORD=true` captures a golden; none is committed, so it skips until you record one. The other test files are plain unit tests
 
 ## Key gotchas
 
 - **ADK SkillToolset bug**: skill dir name must exactly match `name` in `SKILL.md` frontmatter or the toolset is silently skipped every turn
-- **No LiteLLM caching**: fresh model call on every turn unless the agent's context window plugin caches it
+- **No response caching**: every turn is a fresh model call. `CachePlugin` caches *tool* results only, and its `CACHEABLE_TOOLS` set is currently empty
 - **`nuvel doctor`** before debugging mysterious import/routing issues
 - **Voice requires `GOOGLE_API_KEY`** (not OpenRouter) — Gemini Live API talks to Google directly
 - **Cron needs `run_adk.py`**: the tick loop starts from its FastAPI lifespan, so `adk web` stores jobs but never fires them. Startup hooks must go in the lifespan — ADK installs its own, which makes `@app.on_event` a silent no-op
@@ -33,7 +34,7 @@ nuvel dashboard                             # trace dashboard on :8765
 ```bash
 python -m pytest tests/ -v                      # replay mode (free)
 .venv/bin/python run_convo_eval.py 03-dq         # single eval scenario
-.venv/bin/python run_convo_eval.py               # all 10 scenarios
+.venv/bin/python run_convo_eval.py               # all 11 scenarios
 nuvel traces errors --recent 10                  # recent errors from last run
 ```
 
@@ -49,5 +50,5 @@ nuvel traces errors --recent 10                  # recent errors from last run
 | `sazon_screener/config/llm.py` | LiteLlm config, model names, retries |
 | `sazon_screener/plugins/trace_plugin.py` | JSONL trace writer |
 | `sazon_screener/streaming.py` | Voice (Gemini Live API) |
-| `run_convo_eval.py` | 10-scenario eval harness |
+| `run_convo_eval.py` | 11-scenario eval harness |
 | `tests/test_agent.py` | Record/replay tests |

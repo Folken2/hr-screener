@@ -5,8 +5,9 @@ actually been exercised.
 
 ## Multi-language (ES / EN)
 
-Spanish by default; switches to English if the candidate writes in English, mid-conversation
-if they switch, and tags the saved record `language="en"`. Code-switching is verified in eval
+Spanish by default; switches to whatever language the candidate writes in, mid-conversation
+if they switch, and tags the saved record (`language="en"`). ES/EN are the exercised paths —
+eval 04 covers a mid-flow switch. Code-switching is verified in eval
 scenario `04-english-switch`.
 
 ## Voice interviews (Gemini Live API)
@@ -35,17 +36,18 @@ Audio is PCM 16 kHz in / 24 kHz out, handled by the bundled test client.
 Gemini Live model, because `LiteLlm` has no `connect()` and `run_live()` raises on an
 OpenRouter model. Live models don't serve `generateContent`, so while the flag is set, text
 chat — the web UI and `run_convo_eval.py` — returns 404. Unset it for text runs;
-the server logs a warning at startup when it's on. Splitting this into two agent instances
+the startup banner prints `STREAMING=True` when it's on. Splitting this into two agent instances
 (text on `FAST_MODEL`, live on `LIVE_MODEL`) is the real fix.
 
 Model defaults to `gemini-3.1-flash-live-preview`. Live models rotate through preview → GA →
 deprecation quickly; on a model-not-found error, check the current IDs at
 https://ai.google.dev/gemini-api/docs/live.
 
-**Choosing a voice.** The Live API picks a default voice, and neither ADK's dev UI nor its
-live `RunConfig` exposes a picker. To pin one, pass a `speech_config` on the *model* — a
-`Gemini(...)` instance rather than a bare model string — since `Gemini.connect()` lets the
-model's `speech_config` override the run config's. Prebuilt voices include Charon, Puck,
+**Choosing a voice.** The Live API picks a default voice. `RunConfig` does have a
+`speech_config` field, but ADK's dev UI exposes no picker and this build's
+`create_run_config()` (`streaming.py`) doesn't set one. To pin a voice, set `speech_config`
+there, or on a `Gemini(...)` model instance instead of a bare model-id string —
+`Gemini.connect()` lets the model's config win. Prebuilt voices include Charon, Puck,
 Fenrir, Orus, Iapetus, Algieba, Alnilam and Schedar.
 
 ## Sentiment guard
@@ -54,7 +56,8 @@ Heuristic detection of frustrated, confused, or abusive candidates
 (`guardrails/sentiment_guard.py`) — no ML, no extra API call.
 
 It runs on `before_model_callback`, so it sees **every** candidate message rather than only
-the turns that happen to call a tool, and writes its reading to session state. The
+the turns that happen to call a tool, and writes its reading — `neutral`, `annoyed`,
+`confused` or `escalate` — to session state. The
 instruction provider reads that state back and appends a tone instruction to the prompt:
 re-phrase with concrete options when the candidate is confused, get shorter and more direct
 when they are annoyed, offer a human handoff when they escalate. An `escalate` reading is
@@ -84,7 +87,7 @@ It auto-discovers `./traces/` and `$TRACE_DIR`; pass `--source` for custom paths
 are plain JSONL, so nothing depends on that tool being present:
 
 ```bash
-jq 'select(.event == "error")' traces/*.jsonl     # recent errors
+jq 'select(.event == "llm_error")' traces/*.jsonl # model errors
 jq -s 'map(.usage.total_tokens // 0) | add' traces/*.jsonl   # token total
 ```
 

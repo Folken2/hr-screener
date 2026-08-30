@@ -5,7 +5,7 @@
 > happened — treat this section as a deployment *design*, not a proven runbook.
 
 
-Containerized (`Dockerfile`, Python 3.12-slim) with a Railway config (`railway.json`) that builds from the Dockerfile, starts `python run_adk.py`, and health-checks `/health` with restart-on-failure.
+Containerized (`Dockerfile`, Python 3.12-slim) with a Railway config (`railway.json`) that builds from the Dockerfile, starts `python run_adk.py`, and health-checks `/health` with restart-on-failure. `gcc` is installed only to build wheels and purged in the same layer, so it never ships; the image runs as a non-root `appuser` (uid 10001).
 
 ```bash
 docker build -t sazon-screener .
@@ -25,7 +25,7 @@ docker run --env-file .env -p 8000:8000 sazon-screener
   `cron/storage.py` guards a shared filesystem, not separate containers, so either keep the
   scheduler on a single instance or move the job store to the database first.
 
-Set `API_KEY` in any non-local environment — the middleware enforces it on `/run_sse` and `/analytics` when present, and leaves `/health` public.
+Set `API_KEY` in any non-local environment. The middleware then protects **everything** except `/`, `/health` and `/favicon.ico` — including `/cron`, `/debug-info`, `/analytics` and the voice WebSocket — and disables the OpenAPI docs unless `DOCS_ENABLED=true`.
 
 One container serves the agent, the voice WebSocket, the cron scheduler and the analytics dashboard. There is no second service to deploy or monitor.
 

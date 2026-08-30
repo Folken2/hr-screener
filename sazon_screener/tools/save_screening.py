@@ -36,6 +36,16 @@ def _invalid(message: str) -> dict:
     return {"success": False, "error": message}
 
 
+# Values the model sends for a stage the conversation never reached. A
+# disqualification at the licence gate leaves stages 3-7 unasked, and the
+# model has to put *something* in a required string parameter.
+_UNANSWERED = {"", "n/a", "na", "none", "null", "-", "--", "unknown", "desconocido", "sin datos"}
+
+
+def _unanswered(value) -> bool:
+    return value is None or str(value).strip().lower() in _UNANSWERED
+
+
 def _validate(
     full_name: str,
     city: str,
@@ -57,18 +67,24 @@ def _validate(
     # An out-of-area city is the *reason* for the city gate, so it has to be
     # persistable when it comes with a disqualification — otherwise every
     # rejection disappears from the funnel.
-    if not disqualified and city.strip().lower() not in CITIES:
+    if not disqualified and (city is None or city.strip().lower() not in CITIES):
         return (
             f"city '{city}' is not a Grupo Sazón service area. Valid: Madrid, Barcelona, "
             "Valencia, Seville, Mexico City, Guadalajara, Monterrey. If the candidate is "
             "outside the service area, save with disqualified=True instead."
         )
 
-    if availability.strip().lower() not in AVAILABILITY:
-        return f"availability '{availability}' is invalid. Must be one of: {', '.join(AVAILABILITY)}."
+    # Same reasoning as the city carve-out above: a candidate rejected at the
+    # licence gate never answered these. Demanding an enum value for a stage
+    # that never happened is what makes the model invent one — the tool's own
+    # error message lists the legal values, so it obligingly picks one.
+    if not (disqualified and _unanswered(availability)):
+        if availability is None or availability.strip().lower() not in AVAILABILITY:
+            return f"availability '{availability}' is invalid. Must be one of: {', '.join(AVAILABILITY)}."
 
-    if preferred_schedule.strip().lower() not in SCHEDULE:
-        return f"preferred_schedule '{preferred_schedule}' is invalid. Must be one of: {', '.join(SCHEDULE)}."
+    if not (disqualified and _unanswered(preferred_schedule)):
+        if preferred_schedule is None or preferred_schedule.strip().lower() not in SCHEDULE:
+            return f"preferred_schedule '{preferred_schedule}' is invalid. Must be one of: {', '.join(SCHEDULE)}."
 
     # None is meaningful — "asked, not answered" per SKILL.md — but a negative
     # year count is not.
@@ -135,9 +151,11 @@ def save_screening_result(
         "screened_at": now.isoformat(),
         "full_name": full_name,
         "has_drivers_license": has_drivers_license,
-        "city": city,
-        "availability": availability,
-        "preferred_schedule": preferred_schedule,
+        # Unanswered stages are stored as null, not "N/A": the analytics
+        # funnel and any ATS mapping can distinguish "not asked" from a value.
+        "city": None if _unanswered(city) else city,
+        "availability": None if _unanswered(availability) else availability,
+        "preferred_schedule": None if _unanswered(preferred_schedule) else preferred_schedule,
         "delivery_experience_years": delivery_experience_years,
         "delivery_platform": delivery_platform,
         "start_date": start_date,
@@ -158,12 +176,26 @@ def save_screening_result(
     )
 
     status = "DESCALIFICADO" if disqualified else "APTO"
-    summary = (
-        f"{full_name} — {status}\n"
-        f"Ciudad: {city} | Disponibilidad: {availability} | Horario: {preferred_schedule}\n"
-        f"Experiencia: {delivery_experience_years or 0:.1f} años{' en ' + delivery_platform if delivery_platform else ''}\n"
-        f"Inicio: {start_date}"
-    )
+    # Only report stages the conversation actually reached: a candidate
+    # rejected at the licence gate has no city or availability to confirm.
+    lines = [f"{full_name} — {status}"]
+    collected = [
+        (label, value)
+        for label, value in (
+            ("Ciudad", city),
+            ("Disponibilidad", availability),
+            ("Horario", preferred_schedule),
+        )
+        if not _unanswered(value)
+    ]
+    if collected:
+        lines.append(" | ".join(f"{label}: {value}" for label, value in collected))
+    if delivery_experience_years is not None:
+        platform = f" en {delivery_platform}" if delivery_platform else ""
+        lines.append(f"Experiencia: {delivery_experience_years:.1f} años{platform}")
+    if not _unanswered(start_date):
+        lines.append(f"Inicio: {start_date}")
+    summary = "\n".join(lines)
     if disqualification_reason:
         summary += f"\nMotivo: {disqualification_reason}"
 

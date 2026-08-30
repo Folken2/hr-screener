@@ -35,7 +35,7 @@ ADK owns the conversation: session state, tool dispatch, plugin lifecycle. LiteL
 | `sazon_screener/prompt/instructions.py` | Identity prompt — persona name (`PERSONA_NAME`), tone, messaging style, language-switch rule, plus the per-turn date/time and sentiment blocks. Screening flow lives in `SKILL.md`. |
 | `sazon_screener/skills/sazon-screener-flow/SKILL.md` | The screening SOP — 7 stages, validation, gates, edge cases, FAQ, output schema. |
 | `sazon_screener/tools/save_screening.py` | `FunctionTool`. Typed signature → ADK derives the schema the model must fill. Writes one timestamped JSON file per screening. |
-| `sazon_screener/config/llm.py` | `FAST_MODEL` / `REASONING_MODEL` as `LiteLlm` instances pointed at OpenRouter, plus retry and timeout config. |
+| `sazon_screener/config/llm.py` | `FAST_MODEL` as a `LiteLlm` instance pointed at OpenRouter, plus `LIVE_MODEL` (a bare Gemini model id used for voice, which talks to Google directly) and retry/timeout config. |
 | `run_adk.py` | FastAPI entrypoint. Mounts the ADK app, API-key auth, health checks, analytics and the cron routes. |
 
 ## Screening flow
@@ -44,12 +44,12 @@ Seven data-collection stages, two hard gates:
 
 | # | Stage | Field | Validation | Gate |
 |---|---|---|---|---|
-| 1 | Nombre | `full_name` | Non-empty, first + last | — |
+| 1 | Saludo (`greeting`) | `full_name` | Non-empty; a single word is accepted after 3 attempts | — |
 | 2 | Licencia | `has_drivers_license` | Yes/No — *No* ends the interview | **Yes** |
-| 3 | Ciudad | `city` | Must be a service area; normalized to canonical name | **Yes** |
+| 3 | Ciudad | `city` | Must match the service-area list (aliases accepted: Sevilla, CDMX, DF, Ciudad de México); stored as the candidate gave it. Only enforced when not already disqualified | **Yes** |
 | 4 | Disponibilidad | `availability` | `full-time` / `part-time` / `weekends` | — |
 | 5 | Horario | `preferred_schedule` | `morning` / `afternoon` / `evening` / `flexible` | — |
-| 6 | Experiencia | `delivery_experience_years`, `delivery_platform` | Years as float (`0.5` = 6 months); platform nullable | — |
+| 6 | Experiencia | `delivery_experience_years`, `delivery_platform` | Years as float, nullable (`0.5` = 6 months, `null` = asked but unanswered); negatives rejected; platform nullable | — |
 | 7 | Fecha inicio | `start_date` | Free text | — |
 
 Wrapped by greeting at the start and summary+confirmation at the end. Both gates still call `save_screening_result` with `disqualified=True` and a reason.
@@ -82,15 +82,15 @@ Two artifacts are persisted per screening, as the brief requires:
 | Artifact | Path | Written by |
 |---|---|---|
 | **Extracted data** — the structured record above | `data/screenings/<timestamp>_<name>.json` | `save_screening_result` |
-| **Full conversation** — every turn, LLM request/response, tool call, latency, token counts | `traces/conversations/<session>.json` | `ConversationTraceWriter` via `TracePlugin` |
+| **Full conversation** — every turn, LLM request/response, tool call, latency, token counts | `traces/conversations/<date>_<session>.json` | `ConversationTraceWriter` via `TracePlugin` |
 
 `save_screening_result` also returns a **post-conversation summary** — status (APTO / DESCALIFICADO), city, availability, schedule, experience, start date, and disqualification reason where applicable — which the agent shows the candidate for confirmation before the record is written.
 
 ## Prompt vs skill separation
 
-`prompt/instructions.py` (62 lines): identity, tone, messaging style, language-switch rule. No screening flow details.
+`prompt/instructions.py`: identity, tone, messaging style, language-switch rule. No screening flow details.
 
-`skills/sazon-screener-flow/SKILL.md` (112 lines): the entire SOP — 7 stages, validation rules, gates, edge cases table, FAQ table, output schema. This is the single source of truth for how the interview runs.
+`skills/sazon-screener-flow/SKILL.md`: the entire SOP — 7 stages, validation rules, gates, edge cases table, FAQ table, output schema. This is the single source of truth for how the interview runs.
 
 **Why separate:** the skill is hot-reloaded on mtime change (no restart needed to tweak a gate or FAQ entry). The prompt stays small — identity and tone rarely change, and keeping them out of the skill avoids accidental edits to the agent's personality when adjusting screening logic.
 
@@ -102,7 +102,7 @@ The skill directory name (`sazon-screener-flow`) must match the `name` field in 
 
 **Why Google ADK?** The screening problem is stateful multi-turn conversation producing a structured artifact — ADK's shape. Session state across turns is handled by the framework. `FunctionTool` derives its schema from the Python signature, so `save_screening_result`'s typed parameters *are* the output contract. Plugin/callback lifecycle means cost tracking, tracing, and guardrails live outside agent code. Rolling this by hand means rebuilding all three.
 
-**Why `openrouter/google/gemini-3.7-flash`?** Spanish quality first — this agent is Spanish-first with English code-switching, and Gemini handles both natively. Cost: at ~$0.375/M input tokens, 200 screenings/week is sub-dollar. Latency: a candidate mid-chat expects a reply in seconds, not tens of seconds. Behind OpenRouter, swapping models is an env-var edit.
+**Why `openrouter/google/gemini-3.7-flash`?** Spanish quality first — this agent is Spanish-first with English code-switching, and Gemini handles both natively. Cost: at $0.75/M input and $3.75/M output, a completed screening runs about half a cent, so 200/week is a couple of dollars. Latency: a candidate mid-chat expects a reply in seconds, not tens of seconds. Behind OpenRouter, swapping models is an env-var edit.
 
 **Why JSON files for screening records?** The right amount of infrastructure for a screening demo is none. Files are `cat`-able, `jq`-able, diffable, and they make the output contract visible. Deliberately the wrong choice at scale: 200/week is ~10k records/year, at which point Postgres or a direct ATS push becomes appropriate. `save_screening_result` is the swap boundary — change the implementation, nothing else changes.
 
@@ -112,7 +112,17 @@ The skill directory name (`sazon-screener-flow`) must match the `name` field in 
 
 ## Plugin chain
 
-Cost guard (per-turn pricing), trace (JSONL), context window, guardrails (exfil / command / sentiment), reflection retry, and cache — all mounted through ADK's plugin lifecycle, outside agent code.
+Fifteen plugins mount through ADK's lifecycle, in this order (`plugins/__init__.py`):
+
+`memory` · `cost_guard` · `context_window` · `trace` · `context_filter` · `console_logger` ·
+`tool_events` · `resilience` · `guardrails` · `cron_isolation` · `cache` · `self_healing` ·
+`save_files_as_artifacts` · `adk_recordings` · `adk_replay`
+
+The `guardrails` plugin holds the **halt** guards — no-progress and repeated-failure. The
+other three guardrails are agent callbacks rather than plugins: `sentiment_callback` on
+`before_model_callback`, `exfil_guard` and `command_guard_callback` on `before_tool_callback`
+(`agent.py`). The distinction matters when tracing a block: a plugin sees every run, a
+callback only the hook it is bound to.
 
 ---
 
@@ -137,7 +147,8 @@ sazon-screener/
 │   ├── tools/mark_stage.py          # Track completed screening stages
 │   ├── tools/schedule_followup.py   # Schedule re-engagement jobs
 │   ├── config/llm.py                # LiteLlm → OpenRouter → gemini-3.7-flash
-│   ├── gateways/                    # shared session/invocation helpers
+│   ├── invocation.py                # session bootstrap + single-turn agent run (cron)
+│   ├── harness.py                   # single wiring point: services, plugins, Runners
 │   ├── plugins/                     # Cost guard, trace, context window, cache, resilience, …
 │   ├── guardrails/                  # exfil, command, sentiment, no-progress, repeated-failure
 │   ├── analytics/                   # Metrics, renderers, and the /analytics routes

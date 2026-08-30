@@ -4,14 +4,14 @@ Guidance for AI coding agents working in this repository.
 
 ## Overview
 
-ADK-based agent that screens delivery-driver candidates for Grupo Sazón (45+ locations, Spain/Mexico). Stateful multi-turn conversation → structured JSON output.
+ADK-based agent that screens delivery-driver candidates for Grupo Sazón (45 locations, Spain/Mexico). Stateful multi-turn conversation → structured JSON output.
 
 ## Project structure
 
 ```
 sazon-screener/
 ├── run_adk.py                    # FastAPI entrypoint: auth, health, analytics, cron
-├── run_convo_eval.py             # 10-scenario conversation eval harness (real LLM)
+├── run_convo_eval.py             # 11-scenario conversation eval harness (real LLM)
 ├── Dockerfile                    # Railway deployment
 ├── railway.json                  # Railway config (health at /health, docker build)
 ├── .env.example                  # OPENROUTER_API_KEY, DEV_MODE, SAZON_CRON_*, …
@@ -20,22 +20,22 @@ sazon-screener/
 ├── sazon_screener/
 │   ├── agent.py                  # LlmAgent + LazySkillToolset + guardrail callbacks
 │   ├── prompt/instructions.py    # Identity (PERSONA_NAME) — tone, language rules, time + sentiment blocks
-│   ├── tools/save_screening.py   # FunctionTool → data/screenings/*.json
-│   ├── skills/sazon-screener-flow/SKILL.md  # Screening SOP (86 lines)
+│   ├── tools/                    # save_screening, mark_stage, schedule_followup, memory, halt
+│   ├── skills/sazon-screener-flow/SKILL.md  # Screening SOP
 │   ├── config/llm.py             # LiteLlm → OpenRouter models
 │   ├── config/paths.py           # Path resolution helpers
-│   ├── config/seed.py            # Seed data / test fixtures
-│   ├── gateways/                 # shared session/invocation helpers
+│   ├── config/seed.py            # Copies in-repo seeds into a deployment volume
+│   ├── invocation.py             # Session bootstrap + single-turn agent run (cron)
+│   ├── harness.py                # Single wiring point: services, plugins, Runners
+│   ├── analytics/                # Funnel, duration, cost; /analytics routes
 │   ├── plugins/                  # CostGuard, TracePlugin, ContextWindow, Cache, resilience
 │   ├── guardrails/               # exfil_guard, command_guard, command_safety
 │   ├── state/memory.py           # Markdown long-term memory (save/recall/update)
 │   ├── cron/                     # Cron scheduler, delivery, isolation, routes
-│   ├── callbacks/                # ADK callback handlers
-│   ├── state/                    # Query cache, session memory
 │   ├── streaming.py              # Gemini Live API (WebSocket voice)
 │
 ├── tests/test_agent.py           # Record/replay golden conversation tests
-├── eval_results/                 # Committed eval transcripts (10 JSON files)
+├── eval_results/                 # Committed eval transcripts (10 of 11 scenarios)
 ├── memory/                       # Root-level memory files (AGENT_MEMORY.md, etc.)
 └── static/test_client.html       # Voice test client (mic → WebSocket)
 ```
@@ -93,6 +93,7 @@ nuvel traces list
 
 # Screening analytics (text or HTML)
 python -m sazon_screener.analytics.report
+python -m sazon_screener.analytics.report --html --output report.html
 ```
 
 ## Conventions
@@ -100,5 +101,5 @@ python -m sazon_screener.analytics.report
 - Python 3.11+
 - No external DB dependency in DEV_MODE (in-memory sessions)
 - `data/screenings/` and `traces/` gitignored
-- Model pin: `openrouter/google/gemini-3.7-flash` default, override via `FAST_MODEL`/`REASONING_MODEL` env vars
+- Model pin: `openrouter/google/gemini-3.7-flash` default, override via `FAST_MODEL` (text) or `LIVE_MODEL` (voice)
 - Spanish default, English code-switch, tags `language` field in output

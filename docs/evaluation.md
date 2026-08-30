@@ -1,7 +1,7 @@
 # Evaluation and testing
 
-How the agent is measured: a ten-scenario conversational eval harness, and the
-automated test suite that runs without a model.
+How the agent is measured: an eleven-scenario conversational eval harness (ten with
+committed transcripts), and the automated test suite that runs without a model.
 
 
 `run_convo_eval.py` drives 11 scripted candidate personas through the real agent — real model calls, real tool invocations — and writes full transcripts plus tool calls to `eval_results/<scenario>.json`.
@@ -27,21 +27,31 @@ From committed runs in [`eval_results/`](../eval_results/). Transcripts are real
 | # | Scenario | Outcome | Notes |
 |---|---|---|---|
 | 01 | Happy path, Madrid (ES) | ✅ Clean | Saved `disqualified=false`, city="Madrid" |
-| 02 | Disqualified: no license | ✅ Clean | Saved `disqualified=true`, reason="No cuenta con licencia" |
-| 03 | Disqualified: Zaragoza (outside area) | ✅ Clean | Saved `disqualified=true`, reason="Outside service area (Zaragoza)" |
+| 02 | Disqualified: no license | ◐ Correct gate, duplicate save | Disqualified correctly at the licence gate, reason="No cuenta con carnet de conducir vigente". But the model called `save_screening_result` **twice**: the first call was rejected because `availability="N/A"` failed the enum check, and the retry invented `city="Madrid", availability="full-time"` for a candidate who only gave a name. Root cause fixed — see the note below. |
+| 03 | Disqualified: Zaragoza (outside area) | ✅ Clean | Saved `disqualified=true`, reason="Outside service area (Zaragoza is not in Spain service areas: Madrid, Barcelona, Valencia, Seville)" |
 | 04 | Language switch mid-flow (ES→EN) | ✅ Correct behavior | Agent switches to English on turn 3, reaches summary+confirmation. Scripted turns end before final confirm — harness limitation, agent behavior is correct. |
-| 05 | Ambiguous answers | ✅ Clean | Agent re-prompts with concrete options, disqualifies at license gate after 3 ambiguous replies. Saved with correct reason. |
+| 05 | Ambiguous answers | ◐ Correct gate, dirty record | Agent re-prompts with concrete options and disqualifies at the licence gate — the right decision. The saved record still carries `city="Madrid", availability="full-time", start_date="Inmediata"` for a candidate who answered "en una ciudad grande", "depende", "cuando pueda". Same root cause as 02, same fix. |
 | 06 | Job questions mid-flow | ✅ Correct behavior | Agent answers salary/hours from FAQ, returns to screening. Scripted turns end before schedule resolution — harness limitation. |
 | 07 | Inappropriate input (3-strike) | ✅ Clean | Terminates on strike 3 without calling `save_screening_result`. |
-| 08 | Candidate leaves for days | ✅ Clean | Agent acknowledges departure politely, holds session state, no save. |
+| 08 | Candidate leaves for days | ✅ Clean | Agent acknowledges the departure, calls `schedule_followup` to re-engage later, holds session state, no save. This is the re-engagement path firing in a real transcript. |
 | 09 | Candidate returns (same session as 08) | ✅ Correct behavior | Agent resumes from availability question ("¿tiempo completo, medio tiempo...?"), reaches the summary. Confirm turn missing — harness limitation. |
 | 10 | Happy path, CDMX (ES-MX) | ✅ Clean | "CDMX" normalized to "Mexico City", "Simón" (MX slang) handled. Resolved "en cuanto cierren esta semana" to a concrete date. Saved `disqualified=false`. |
-| 11 | Frustrated candidate (confused → annoyed → escalate → recovery) | ⏳ Not yet run | Defined in the harness; no committed transcript. Exercises the sentiment guard end to end — see the calibration note below. |
+| 11 | Frustrated candidate (confused → annoyed → escalate → back to neutral) | ⏳ Not yet run | Defined in the harness; no committed transcript. Exercises the sentiment guard end to end — see the calibration note below. |
+
+**What scenarios 02 and 05 exposed.** Both saved fields the candidate never answered.
+The cause was in our own tool: `_validate` skipped the city check for a disqualified record
+but still demanded a valid `availability`/`preferred_schedule` enum — and its error message
+lists the legal values, so the model "fixed" the rejected call by inventing one. A
+disqualification at the licence gate leaves stages 3-7 unasked, so there was nothing honest
+to send. `save_screening_result` now accepts unanswered stages on a disqualified record and
+stores them as `null` (`tests/test_screening_tools.py::TestEarlyDisqualificationDoesNotForceFabrication`).
+The committed transcripts predate the fix and are kept as the evidence that found it.
 
 **Gates verified:** Zaragoza → disqualified with service-area citation. No license → disqualified with polite farewell. 3-strike → terminates without save.
 
 **Funnel:** stage marking now yields a real drop-off curve — Greeting 100% → License 100% →
-City 75% → Availability 62.5% → Schedule/Experience/Start 50%.
+City 75% → Availability 62.5% → Schedule/Experience/Start 50% (n=8 sessions: scenario 07
+terminated before any stage was marked, and 08/09 share one session).
 
 **Sentiment calibration.** Writing scenario 11 exposed that `annoyed` was unreachable in
 practice: every signal was worth 0.12 against a 0.35 threshold, so an explicit complaint
@@ -93,10 +103,12 @@ RECORD=true python -m pytest tests/test_agent.py -v -k test_golden_greeting
 | `tests/test_agent.py` | Golden conversation via ADK record/replay |
 | `tests/test_cron_wiring.py` | That the cron tick loop actually starts with the app (it must live in the lifespan — `@app.on_event` is ignored once ADK installs its own), that the recursion guard is scoped to the running job, that `ADK_WEB=true` serves the dev UI, and that our runner and ADK agree on the app name |
 | `tests/test_cron_followup.py` | That a follow-up records where to deliver and which session to resume, and that it degrades gracefully with no tool context |
+| `tests/test_cost_pricing.py` | That the model the agent actually runs on has a price in `pricing.json`, that the `openrouter/` prefix resolves, that the rates match the published $/M figures, and that an unpriced model logs instead of silently costing nothing |
+| `tests/test_sentiment_calibration.py` | The sentiment thresholds behind the calibration note above |
 | `tests/test_plugin_contracts.py` | That every plugin's callbacks can be invoked with the arguments ADK actually passes — a signature mismatch aborts the whole agent run, and only at runtime |
 
-Record mode uses ADK's built-in `RecordingsPlugin` to capture LLM requests/responses and tool calls to YAML under `tests/recordings/<test_name>/`. Replay mode uses `ReplayPlugin` to serve those recordings deterministically. If a recording file is missing, the test skips with a message rather than failing.
+Record mode uses ADK's built-in `RecordingsPlugin` to capture LLM requests/responses and tool calls to YAML under `tests/recordings/<recording_name>/`. Replay mode uses `ReplayPlugin` to serve those recordings deterministically. If a recording file is missing, the test skips with a message rather than failing.
 
-**Current state:** the record/replay infrastructure is wired and functional, but no golden recordings are committed — `tests/recordings/` is created on the first `RECORD=true` run. See [Potential improvements](#potential-improvements).
+**Current state:** the record/replay infrastructure is wired and functional, but no golden recordings are committed — `tests/recordings/` is created on the first `RECORD=true` run.
 
 ---

@@ -98,8 +98,10 @@ Idempotency-Key: <screening_id>
 Content-Type: application/json
 ```
 
-**Idempotency.** The key is the screening's own id (timestamp + session, already unique per
-record). Retries are guaranteed by the design, so the endpoint must be safe to call twice —
+**Idempotency.** The record carries no id today — the only identifier is its filename
+(timestamp + slugified name), which is *not* a safe key: eval 02 produced two files for the
+same candidate seconds apart. Step one of this integration is giving the record an explicit
+id (session id + `screened_at`) and keying on that. Retries are guaranteed by the design, so the endpoint must be safe to call twice —
 if the ATS has no idempotency support, the worker looks up by `source_id` before creating,
 and the local outbox row is only marked `sent` after a confirmed 2xx. Duplicate candidates
 in an ATS are expensive to clean up manually; this is the part not to get clever with.
@@ -129,8 +131,10 @@ a drained DLQ can be replayed.
 
 Screening is not a one-way push. The ATS knows things the agent needs:
 
-- **Job openings.** Which cities are actually hiring should come from the ATS, not from a
-  hardcoded list in `SKILL.md`. A nightly sync of open requisitions → service areas keeps
+- **Job openings.** Which cities are actually hiring should come from the ATS. Today the
+  list is hardcoded **twice** — `SKILL.md` for the conversation and `CITIES` in
+  `tools/save_screening.py` for validation — so a sync has to feed both, or the tool
+  rejects a city the skill just accepted. A nightly sync of open requisitions → service areas keeps
   the agent from screening candidates for a city that filled its roster last week.
 - **Recruiter decisions.** A webhook on status change (`interview_scheduled`, `hired`,
   `rejected`) closes the loop, and is what makes the funnel measurable end to end —
@@ -151,12 +155,12 @@ Candidates are in Spain and Mexico, so **GDPR** and Mexico's **LFPDPPP** both ap
 - **Minimize.** The agent collects only what the screening criteria require. It should not
   ask for, and the record should not carry, date of birth, nationality, or a photo — none
   are screening criteria, and each is a discrimination risk as well as a compliance one.
-- **Transparency — currently a gap.** The agent discloses that it is a virtual assistant
-  only *if the candidate asks*, and never states that answers are stored for recruitment.
-  Neither the Phase 1 design nor `SKILL.md` specifies a proactive notice. GDPR Art. 13
-  requires the disclosure at the point of collection, so the greeting needs one line to
-  that effect before this integration ships — it is a conversation-design change, not a
-  legal footnote to bolt on afterwards.
+- **Transparency — implemented.** The first message always discloses both that Lucía is a
+  virtual assistant and that answers are stored for the hiring process
+  (`prompt/instructions.py`, and stage 1 of `SKILL.md`) — the GDPR Art. 13 / LFPDPPP
+  notice-at-collection requirement, visible in every committed transcript. What is still
+  missing is a machine-readable consent record: the notice lives in the conversation, not
+  as a timestamped field on the record the ATS receives.
 - **Retention.** Once the ATS acknowledges the record, it is the system of record. Local
   screening JSON and conversation traces get a retention window (90 days is a defensible
   default) and are purged on a schedule — the current code has no expiry, which is fine for

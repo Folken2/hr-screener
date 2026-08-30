@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from sazon_screener.analytics.report import format_html  # noqa: E402
 from sazon_screener.analytics.data_loader import (  # noqa: E402
     compute_duration_stats,
+    compute_trace_stats,
     load_conversations,
 )
 
@@ -154,3 +155,44 @@ class TestAnalyticsRoutes:
 
         assert "traces" not in body
         assert "conversations" not in body
+
+
+class TestComputeTraceStats:
+    """TracePlugin nests token counts under `usage` and writes a per-call
+    `cost_usd`. Reading top-level keys silently yields zero, which shows up
+    on the dashboard as a real-looking $0.00."""
+
+    def _llm_response(self, prompt_tokens, completion_tokens, cost_usd=None):
+        event = {
+            "event": "llm_response",
+            "session_id": "s1",
+            "model_version": "google/gemini-3.7-flash",
+            "usage": {
+                "prompt_tokens": prompt_tokens,
+                "completion_tokens": completion_tokens,
+                "total_tokens": prompt_tokens + completion_tokens,
+            },
+        }
+        if cost_usd is not None:
+            event["cost_usd"] = cost_usd
+        return event
+
+    def test_counts_tokens_nested_under_usage(self):
+        stats = compute_trace_stats([self._llm_response(2520, 70)])
+        assert stats["total_tokens"] == 2590
+
+    def test_sums_the_cost_the_tracer_already_computed(self):
+        """Don't re-derive what TracePlugin priced from pricing.json."""
+        stats = compute_trace_stats([
+            self._llm_response(2520, 70, cost_usd=0.0021525),
+            self._llm_response(4379, 47, cost_usd=0.0034605),
+        ])
+        assert stats["estimated_cost"] == pytest.approx(0.005613, abs=1e-6)
+
+    def test_falls_back_to_pricing_when_a_trace_predates_cost_tracking(self):
+        """Older traces carry usage but no cost_usd."""
+        stats = compute_trace_stats([self._llm_response(1_000_000, 0)])
+        assert stats["estimated_cost"] == pytest.approx(0.75, abs=1e-3)
+
+    def test_empty_traces_stay_zero(self):
+        assert compute_trace_stats([])["estimated_cost"] == 0.0

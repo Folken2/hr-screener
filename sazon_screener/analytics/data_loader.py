@@ -233,17 +233,37 @@ def compute_trace_stats(traces: list[dict]) -> dict:
     if not traces:
         return {"total_events": 0, "total_llm_calls": 0, "total_tokens": 0, "estimated_cost": 0.0}
 
-    llm_calls = sum(1 for t in traces if t.get("event") in ("llm_response",))
-    total_tokens = sum(
-        (t.get("prompt_tokens") or 0) + (t.get("completion_tokens") or 0)
-        for t in traces
-        if t.get("event") == "llm_response"
-    )
+    llm = [t for t in traces if t.get("event") == "llm_response"]
+    llm_calls = len(llm)
 
-    # Rough cost estimate: $0.375/M input, $1.50/M output (gemini-3.7-flash)
-    total_input = sum(t.get("prompt_tokens") or 0 for t in traces if t.get("event") == "llm_response")
-    total_output = sum(t.get("completion_tokens") or 0 for t in traces if t.get("event") == "llm_response")
-    cost = (total_input / 1_000_000 * 0.375) + (total_output / 1_000_000 * 1.50)
+    def _tokens(event: dict, key: str) -> int:
+        # TracePlugin nests counts under `usage`; older traces may be flat.
+        usage = event.get("usage") or {}
+        return usage.get(key) or event.get(key) or 0
+
+    total_input = sum(_tokens(t, "prompt_tokens") for t in llm)
+    total_output = sum(_tokens(t, "completion_tokens") for t in llm)
+    total_tokens = total_input + total_output
+
+    # Prefer the cost TracePlugin already priced from pricing.json. Traces
+    # written before cost tracking carry usage but no cost_usd, so price
+    # those from the same table rather than a hardcoded rate that rots.
+    cost = 0.0
+    pricing: Optional[dict] = None
+    for event in llm:
+        priced = event.get("cost_usd")
+        if priced is None:
+            if pricing is None:
+                from ..plugins.cost_guard_plugin import _load_pricing
+                pricing = _load_pricing()
+            from ..plugins.cost_guard_plugin import calculate_cost
+            priced = calculate_cost(
+                event.get("model_version") or "",
+                _tokens(event, "prompt_tokens"),
+                _tokens(event, "completion_tokens"),
+                pricing,
+            )
+        cost += priced or 0.0
 
     runs = set()
     for t in traces:
@@ -255,7 +275,7 @@ def compute_trace_stats(traces: list[dict]) -> dict:
         "total_events": len(traces),
         "total_llm_calls": llm_calls,
         "total_tokens": total_tokens,
-        "estimated_cost": round(cost, 4),
+        "estimated_cost": round(cost, 6),
         "unique_runs": len(runs),
     }
 
