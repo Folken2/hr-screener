@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación.\n\nPara empezar, ¿cuál es tu nombre y apellido?"
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Me podrías decir tu nombre y apellido para comenzar?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Carmen! 😊\n\n¿Cuentas con permiso o licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Carmen! \n\nPara empezar, ¿cuentas con carnet de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial! 🛵\n\n¿En qué ciudad te gustaría trabajar como repartidora?"
+      "text": "¡Perfecto! 🛵\n\n¿En qué ciudad te gustaría trabajar como repartidora?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto, Guadalajara nos queda genial! 🌮\n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), medio tiempo (part-time) o fines de semana (weekends)?"
+      "text": "¡Genial, Guadalajara es una de nuestras zonas activas! 🎉\n\nEn cuanto a tu disponibilidad, ¿buscas algo de tiempo completo (full-time), medio tiempo (part-time) o fines de semana?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Buen viaje, Carmen! Que disfrutes mucho. ✈️\n\nDejo tu proceso pausado y te escribiré en unos días para retomarlo donde lo dejamos. ¡Cuídate!"
+      "text": "¡Buen viaje, Carmen! ✈️ \n\nNo te preocupes, dejamos tu proceso en pausa y te escribo en unos días a ver qué tal te fue para continuar. ¡Que disfrutes mucho!"
     }
   ],
   "tool_calls": [
@@ -69,9 +69,9 @@
     {
       "name": "schedule_followup",
       "args": {
+        "note": "Candidata de viaje 4 días, retomar en etapa de disponibilidad (stage 4)",
         "candidate_name": "Carmen Flores",
-        "hours": 120,
-        "note": "candidata de viaje por 4 días, retomar en la etapa de disponibilidad"
+        "hours": 120
       }
     }
   ],

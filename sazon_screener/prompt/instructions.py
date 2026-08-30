@@ -19,9 +19,12 @@ from zoneinfo import ZoneInfo
 
 # Candidates are in Spain and Mexico; a screening scheduled "next Monday"
 # means different things either side of the Atlantic.
+# Labelled by region, never by city: these lines sit in the prompt on every
+# turn, and a city name here is a city name the model can put in `city` for a
+# candidate who was never asked (eval 02 saved "Madrid" exactly this way).
 _TIMEZONES = (
-    ("España (Madrid)", "Europe/Madrid"),
-    ("México (Ciudad de México)", "America/Mexico_City"),
+    ("España (hora peninsular)", "Europe/Madrid"),
+    ("México (hora del centro)", "America/Mexico_City"),
 )
 
 _DAYS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -106,6 +109,8 @@ def current_time_block(now_utc: datetime | None = None) -> str:
         + "\n".join(lines)
         + "\n\n"
         "- Usa la hora de la región del candidato (España o México) según su ciudad.\n"
+        "- Estas zonas horarias son solo una referencia temporal: NUNCA las uses "
+        "como respuesta a la pregunta de ciudad.\n"
         "- Resuelve fechas relativas con esta referencia: si dice \"el próximo lunes\", "
         "calcula la fecha real y confírmala en el resumen (\"el lunes 7\").\n"
         "- Guarda en `start_date` lo que diga el candidato, pero puedes añadir la fecha "

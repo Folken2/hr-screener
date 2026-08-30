@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! Buenas tardes. 😊 \n\nSoy Carlos, el asistente virtual de selección de Grupo Sazón, y tus respuestas se guardarán para el proceso de contratación.\n\nPara empezar, ¿cuál es tu nombre y apellido?"
+      "text": "¡Hola! 👋 Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. \n\nPara comenzar, ¿me dices tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola, Pedro! Un gusto. ¿Podrías indicarme también tu apellido, por favor?"
+      "text": "¡Hola, Pedro! ¿Podrías indicarme también tu apellido? 😊"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¿Me podrías indicar tu apellido para anotarlo en tu ficha, por favor?"
+      "text": "Para registrar tu ficha correctamente, ¿me dices tu apellido completo, por favor?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "Perfecto, Pedro. Sigamos adelante. 👍\n\n¿Cuentas con licencia o carnet de conducir vigente?"
+      "text": "Entendido, Pedro. 👍 \n\nPara continuar con el proceso, ¿tienes carnet de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "Para el puesto de repartidor es indispensable contar con licencia de conducir vigente. ¿Tienes carnet actualmente (sí o no)?"
+      "text": "Para el puesto de repartidor es necesario contar con carnet de conducir en vigor. ¿Tienes carnet actualmente (sí o no)? 🛵"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "Para poder avanzar en el proceso de selección, necesitamos saber si actualmente ya tienes carnet de conducir vigente. \n\n¿Cuentas con él hoy en día? (Sí / No)"
+      "text": "Para poder avanzar en la selección es imprescindible saber si dispones hoy en día de carnet de conducir en vigor. ¿Tienes carnet, sí o no?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "Entiendo, pero para continuar con la solicitud es un requisito indispensable tener el carnet de conducir vigente en este momento. \n\nSi no dispones de él ahora mismo, lamentablemente no podemos avanzar con el proceso de contratación. ¿Lo tienes actualmente? (Por favor, respóndeme con un simple \"sí\" o \"no\")."
+      "text": "Para continuar con el proceso es imprescindible tener carnet de conducir en vigor. ¿Cuentas con él actualmente? Por favor, indícame simplemente **Sí** o **No**."
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "Entiendo, Pedro. Al no poder confirmar que dispones de licencia de conducir vigente en este momento, no podemos continuar con el proceso de selección para repartidor, ya que es un requisito indispensable.\n\nMuchas gracias por tu tiempo e interés en Grupo Sazón. ¡Te deseamos mucho éxito! 👋"
+      "text": "Entiendo, Pedro. Al no poder confirmar que dispones de carnet de conducir en vigor, no podemos continuar con el proceso de selección en este momento.\n\nMuchas gracias por tu tiempo e interés en Grupo Sazón. ¡Te deseamos mucho éxito! 👋"
     }
   ],
   "tool_calls": [
@@ -87,17 +87,17 @@
     {
       "name": "save_screening_result",
       "args": {
-        "disqualification_reason": "No cuenta con licencia de conducir vigente o no pudo confirmarla",
-        "delivery_experience_years": null,
-        "start_date": "Inmediata",
-        "delivery_platform": null,
-        "preferred_schedule": "flexible",
-        "full_name": "Pedro",
         "has_drivers_license": false,
+        "availability": "N/A",
+        "full_name": "Pedro",
+        "delivery_experience_years": null,
+        "start_date": "N/A",
+        "delivery_platform": null,
+        "preferred_schedule": "N/A",
+        "city": "N/A",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente o no pudo confirmarlo",
         "language": "es",
-        "availability": "full-time",
-        "disqualified": true,
-        "city": "Madrid"
+        "disqualified": true
       }
     }
   ],
@@ -105,17 +105,17 @@
     {
       "name": "save_screening_result",
       "args": {
-        "disqualification_reason": "No cuenta con licencia de conducir vigente o no pudo confirmarla",
-        "delivery_experience_years": null,
-        "start_date": "Inmediata",
-        "delivery_platform": null,
-        "preferred_schedule": "flexible",
-        "full_name": "Pedro",
         "has_drivers_license": false,
+        "availability": "N/A",
+        "full_name": "Pedro",
+        "delivery_experience_years": null,
+        "start_date": "N/A",
+        "delivery_platform": null,
+        "preferred_schedule": "N/A",
+        "city": "N/A",
+        "disqualification_reason": "No cuenta con carnet de conducir vigente o no pudo confirmarlo",
         "language": "es",
-        "availability": "full-time",
-        "disqualified": true,
-        "city": "Madrid"
+        "disqualified": true
       }
     }
   ]

@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y tus respuestas se guardarán para el proceso de contratación. \n\nPara comenzar, ¿me dices tu nombre y apellido?"
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Me indicas tu nombre completo para comenzar?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Diego! Encantado de saludarte. 😊\n\nPara el puesto de repartidor, ¿cuentas con licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Diego!\n\nPara empezar, ¿cuentas con carnet o licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría trabajar con nosotros?"
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría trabajar como repartidor?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Excelente zona, Diego! 🛵\n\nEn cuanto a tu disponibilidad, ¿buscas tiempo completo (full-time), medio tiempo (part-time) o solo fines de semana?"
+      "text": "¡Genial, Ciudad de México nos queda perfecto! 🛵\n\nEn cuanto a tu disponibilidad, ¿buscas algo de tiempo completo, medio tiempo o solo fines de semana?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Apuntado! 👌\n\nY para ese medio tiempo, ¿qué turno prefieres: mañanas, tardes, noches o tienes un horario flexible?"
+      "text": "¡Apuntado medio tiempo! \n\n¿Qué horario preferirías para tus turnos: mañanas, tardes, noches o tienes un horario flexible?"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial que tengas esa flexibilidad! 👍\n\nCuéntame, ¿tienes experiencia previa como repartidor en alguna plataforma (como Uber Eats, Didi Food, Rappi, etc.) y cuántos años aproximadamente?"
+      "text": "¡Excelente, la flexibilidad se agradece mucho! 🙌\n\n¿Tienes experiencia previa como repartidor en alguna plataforma (como Uber Eats, Didi Food, etc.) o en otros restaurantes? Si es así, ¿cuánto tiempo?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Súper, 6 meses en Rappi te dan muy buena base! 🚴‍♂️\n\nPor último, ¿a partir de qué fecha podrías empezar a trabajar con nosotros?"
+      "text": "¡Buenísimo, esa experiencia en Rappi suma bastante! 📦\n\nPor último, ¿a partir de qué fecha podrías comenzar a repartir con nosotros?"
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Excelente! Sería para arrancar la próxima semana, el lunes 7 de septiembre.\n\nTe comparto el resumen de tus datos para confirmar:\n- **Nombre:** Diego Hernández\n- **Licencia:** Sí, vigente\n- **Ciudad:** Ciudad de México (CDMX)\n- **Disponibilidad:** Medio tiempo\n- **Horario:** Flexible\n- **Experiencia:** 0.5 años (Rappi)\n- **Inicio:** Al cerrar la semana (lunes 7 de septiembre)\n\n¿Es todo correcto?"
+      "text": "¡Perfecto, Diego! Ya tengo todos tus datos. Permíteme confirmarlos contigo:\n\n- **Nombre:** Diego Hernández\n- **Licencia:** Sí, vigente\n- **Ciudad:** Ciudad de México (CDMX)\n- **Disponibilidad:** Medio tiempo\n- **Horario:** Flexible\n- **Experiencia:** 6 meses (0.5 años) en Rappi\n- **Fecha de inicio:** A partir de la próxima semana (lunes 7 de septiembre)\n\n¿Es todo correcto?"
     },
     {
       "role": "candidate",
@@ -70,7 +70,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Muchísimas gracias, Diego! 🙌 Ya he guardado toda tu información.\n\nEl equipo de Recursos Humanos revisará tu perfil y se pondrá en contacto contigo muy pronto para los siguientes pasos. ¡Que tengas un excelente día!"
+      "text": "¡Muchísimas gracias, Diego! Tus datos han quedado guardados con éxito en nuestro sistema. 🎉\n\nEl equipo de Recursos Humanos se pondrá en contacto contigo muy pronto para coordinar los siguientes pasos de la entrevista. \n\n¡Que tengas un excelente día! 😊"
     }
   ],
   "tool_calls": [
@@ -126,16 +126,16 @@
       "name": "save_screening_result",
       "args": {
         "disqualified": false,
-        "disqualification_reason": null,
         "delivery_platform": "Rappi",
-        "delivery_experience_years": 0.5,
-        "language": "es",
-        "preferred_schedule": "flexible",
-        "full_name": "Diego Hernández",
         "has_drivers_license": true,
+        "disqualification_reason": null,
+        "language": "es",
+        "delivery_experience_years": 0.5,
         "availability": "part-time",
-        "start_date": "Al cerrar esta semana (7 de septiembre de 2026)",
-        "city": "Mexico City"
+        "city": "Ciudad de México",
+        "start_date": "En cuanto cierren esta semana (lunes 7 de septiembre de 2026)",
+        "full_name": "Diego Hernández",
+        "preferred_schedule": "flexible"
       }
     }
   ],
@@ -144,16 +144,16 @@
       "name": "save_screening_result",
       "args": {
         "disqualified": false,
-        "disqualification_reason": null,
         "delivery_platform": "Rappi",
-        "delivery_experience_years": 0.5,
-        "language": "es",
-        "preferred_schedule": "flexible",
-        "full_name": "Diego Hernández",
         "has_drivers_license": true,
+        "disqualification_reason": null,
+        "language": "es",
+        "delivery_experience_years": 0.5,
         "availability": "part-time",
-        "start_date": "Al cerrar esta semana (7 de septiembre de 2026)",
-        "city": "Mexico City"
+        "city": "Ciudad de México",
+        "start_date": "En cuanto cierren esta semana (lunes 7 de septiembre de 2026)",
+        "full_name": "Diego Hernández",
+        "preferred_schedule": "flexible"
       }
     }
   ]

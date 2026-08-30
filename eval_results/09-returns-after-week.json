@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Qué bueno verte de vuelta, Carmen! Espero que hayas disfrutado tu viaje. 😊\n\nNos habíamos quedado en tu disponibilidad: ¿buscas tiempo completo (full-time), medio tiempo (part-time) o fines de semana (weekends)?"
+      "text": "¡Hola Carmen, qué bueno verte de vuelta! Espero que hayas disfrutado mucho de tu viaje. 😊\n\nNos habíamos quedado en tu disponibilidad: ¿te interesaría tiempo completo (full-time), medio tiempo (part-time) o fines de semana?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Excelente, tiempo completo apuntado! 👍\n\n¿Y cuál sería tu horario o turno preferido: mañana (morning), tarde (afternoon), noche (evening) o flexible?"
+      "text": "¡Apuntado, tiempo completo! 👍\n\n¿Y qué turno preferirías para trabajar: mañana, tarde, noche o tienes un horario flexible?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Anotado el turno de tarde! 🌇\n\n¿Tienes experiencia previa como repartidora? Si es así, ¿cuántos años y en qué plataforma (Uber Eats, Rappi, etc.)?"
+      "text": "¡Perfecto, turno de tarde registrado!\n\nCuéntame, ¿tienes experiencia previa repartiendo con alguna app (como Uber Eats, Rappi, etc.) y cuántos años o meses serían?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial, un año en DiDi suma bastante! 🛵\n\nPor último, ¿a partir de qué fecha podrías empezar a trabajar con nosotros?"
+      "text": "¡Excelente experiencia con DiDi! 👏\n\nPor último, ¿a partir de qué fecha podrías comenzar a repartir con nosotros?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto! Sería a partir del lunes 7 de septiembre de 2026. 🗓️\n\nTe comparto un resumen de tus datos:\n- **Nombre:** Carmen Flores\n- **Licencia vigente:** Sí\n- **Ciudad:** Guadalajara\n- **Disponibilidad:** Tiempo completo\n- **Horario preferido:** Tarde\n- **Experiencia:** 1 año en DiDi\n- **Fecha de inicio:** La próxima semana (lunes 7 de septiembre de 2026)\n\n¿Me confirmas si todo está correcto para enviar tu solicitud al equipo de RRHH?"
+      "text": "¡Estupendo! Sería entonces a partir de la próxima semana (lunes 7 de septiembre).\n\nTe comparto el resumen de tus datos:\n- **Nombre:** Carmen Flores\n- **Licencia:** Sí (moto)\n- **Ciudad:** Guadalajara\n- **Disponibilidad:** Tiempo completo (full-time)\n- **Turno preferido:** Tarde (afternoon)\n- **Experiencia:** 1 año en DiDi\n- **Fecha de inicio:** La próxima semana (7 de septiembre de 2026)\n\n¿Es todo correcto?"
     }
   ],
   "tool_calls": [

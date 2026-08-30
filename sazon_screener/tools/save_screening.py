@@ -121,12 +121,17 @@ def save_screening_result(
     Args:
         full_name: The candidate's full name.
         has_drivers_license: Whether the candidate holds a valid driver's license.
-        city: The candidate's city (must be in the supported cities list).
+        city: The candidate's city, as they gave it (must be a service area
+            unless disqualified). Pass "N/A" if the conversation ended before
+            you asked — never guess a city the candidate did not say.
         availability: Availability type — full-time, part-time, or weekends.
-        preferred_schedule: Preferred shift — morning, afternoon, evening, or flexible.
+            Pass "N/A" if never asked (allowed when disqualified=True).
+        preferred_schedule: Preferred shift — morning, afternoon, evening, or
+            flexible. Pass "N/A" if never asked (allowed when disqualified=True).
         delivery_experience_years: Years of delivery experience (can be None).
         delivery_platform: Previous delivery platform (Glovo, Uber Eats, etc.) or None.
-        start_date: When the candidate can start (date string).
+        start_date: When the candidate can start (date string), or "N/A" if
+            the screening ended before you asked.
         disqualified: Whether the candidate was disqualified during screening.
         disqualification_reason: Why the candidate was disqualified, if applicable.
         language: The language the screening was conducted in (es or en).

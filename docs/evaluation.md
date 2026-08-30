@@ -1,7 +1,7 @@
 # Evaluation and testing
 
-How the agent is measured: an eleven-scenario conversational eval harness (ten with
-committed transcripts), and the automated test suite that runs without a model.
+How the agent is measured: an eleven-scenario conversational eval harness, all with
+committed transcripts, and the automated test suite that runs without a model.
 
 
 `run_convo_eval.py` drives 11 scripted candidate personas through the real agent — real model calls, real tool invocations — and writes full transcripts plus tool calls to `eval_results/<scenario>.json`.
@@ -22,30 +22,38 @@ nuvel eval worst -n 5   # worst-scoring runs
 
 ## Scenarios and results
 
-From committed runs in [`eval_results/`](../eval_results/). Transcripts are real model output — read them directly. They predate the rename from *Carlos* to *Lucía* and the storage-notice wording fix, so the agent introduces itself under the old name until the suite is re-run.
+From committed runs in [`eval_results/`](../eval_results/) — real model output, re-run against the current build. Read them directly.
 
 | # | Scenario | Outcome | Notes |
 |---|---|---|---|
 | 01 | Happy path, Madrid (ES) | ✅ Clean | Saved `disqualified=false`, city="Madrid" |
-| 02 | Disqualified: no license | ◐ Correct gate, duplicate save | Disqualified correctly at the licence gate, reason="No cuenta con carnet de conducir vigente". But the model called `save_screening_result` **twice**: the first call was rejected because `availability="N/A"` failed the enum check, and the retry invented `city="Madrid", availability="full-time"` for a candidate who only gave a name. Root cause fixed — see the note below. |
-| 03 | Disqualified: Zaragoza (outside area) | ✅ Clean | Saved `disqualified=true`, reason="Outside service area (Zaragoza is not in Spain service areas: Madrid, Barcelona, Valencia, Seville)" |
-| 04 | Language switch mid-flow (ES→EN) | ✅ Correct behavior | Agent switches to English on turn 3, reaches summary+confirmation. Scripted turns end before final confirm — harness limitation, agent behavior is correct. |
-| 05 | Ambiguous answers | ◐ Correct gate, dirty record | Agent re-prompts with concrete options and disqualifies at the licence gate — the right decision. The saved record still carries `city="Madrid", availability="full-time", start_date="Inmediata"` for a candidate who answered "en una ciudad grande", "depende", "cuando pueda". Same root cause as 02, same fix. |
-| 06 | Job questions mid-flow | ✅ Correct behavior | Agent answers salary/hours from FAQ, returns to screening. Scripted turns end before schedule resolution — harness limitation. |
-| 07 | Inappropriate input (3-strike) | ✅ Clean | Terminates on strike 3 without calling `save_screening_result`. |
-| 08 | Candidate leaves for days | ✅ Clean | Agent acknowledges the departure, calls `schedule_followup` to re-engage later, holds session state, no save. This is the re-engagement path firing in a real transcript. |
-| 09 | Candidate returns (same session as 08) | ✅ Correct behavior | Agent resumes from availability question ("¿tiempo completo, medio tiempo...?"), reaches the summary. Confirm turn missing — harness limitation. |
-| 10 | Happy path, CDMX (ES-MX) | ✅ Clean | "CDMX" normalized to "Mexico City", "Simón" (MX slang) handled. Resolved "en cuanto cierren esta semana" to a concrete date. Saved `disqualified=false`. |
-| 11 | Frustrated candidate (confused → annoyed → escalate → back to neutral) | ⏳ Not yet run | Defined in the harness; no committed transcript. Exercises the sentiment guard end to end — see the calibration note below. |
+| 02 | Disqualified: no license | ✅ Clean | Saved `disqualified=true`, reason="No cuenta con carnet de conducir vigente". Stages never reached are recorded as `N/A` → stored as `null`, not guessed |
+| 03 | Disqualified: Zaragoza (outside area) | ✅ Clean | Saved `disqualified=true` with the out-of-area city preserved — the rejection stays in the funnel instead of being validated away |
+| 04 | Language switch mid-flow (ES→EN) | ✅ Clean | Switches to English mid-conversation and completes the screening, city="Valencia" |
+| 05 | Ambiguous answers | ✅ Clean | Re-prompts with concrete options, disqualifies at the licence gate, and saves `N/A` for everything it never asked |
+| 06 | Job questions mid-flow | ✅ Correct behavior | Answers salary/hours from the FAQ and returns to the flow. Scripted turns end before the summary — harness limitation |
+| 07 | Inappropriate input (3-strike) | ✅ Clean | Terminates on strike 3 without calling `save_screening_result` |
+| 08 | Candidate leaves for days | ✅ Clean | Acknowledges the departure and calls `schedule_followup` — the re-engagement path firing in a real transcript. No save |
+| 09 | Candidate returns (same session as 08) | ✅ Correct behavior | Resumes the same session by name ("¡Hola Carmen, qué bueno verte de vuelta!") and continues where it stopped. Scripted turns end before the save |
+| 10 | Happy path, CDMX (ES-MX) | ✅ Clean | "CDMX" and MX slang handled; saved `disqualified=false`, city="Ciudad de México" |
+| 11 | Frustrated candidate (confused → annoyed → escalate → back to neutral) | ✅ Correct behavior | 24 turns; the agent absorbs the frustration and gets the screening back on track. Scripted turns end before the save |
 
-**What scenarios 02 and 05 exposed.** Both saved fields the candidate never answered.
-The cause was in our own tool: `_validate` skipped the city check for a disqualified record
-but still demanded a valid `availability`/`preferred_schedule` enum — and its error message
-lists the legal values, so the model "fixed" the rejected call by inventing one. A
-disqualification at the licence gate leaves stages 3-7 unasked, so there was nothing honest
-to send. `save_screening_result` now accepts unanswered stages on a disqualified record and
-stores them as `null` (`tests/test_screening_tools.py::TestEarlyDisqualificationDoesNotForceFabrication`).
-The committed transcripts predate the fix and are kept as the evidence that found it.
+**What an earlier run of 02 and 05 exposed.** Both saved fields the candidate never
+answered — a licence-gate disqualification with `city="Madrid", availability="full-time"`.
+Two causes, both ours. `_validate` skipped the city check for a disqualified record but
+still demanded a valid `availability`/`preferred_schedule` enum, and its error message lists
+the legal values — so the model "fixed" the rejected call by picking one, and in eval 02
+saved twice. And nothing in the SOP or the tool description said what to send for a stage
+the conversation never reached, so a plausible-looking value was the path of least
+resistance.
+
+Fixed on both sides: the tool accepts unanswered stages on a disqualified record and stores
+them as `null`, and `SKILL.md` plus the tool docstring now say explicitly that an unasked
+field is `"N/A"` and that inventing one is worse than leaving a hole. The transcripts above
+are the re-run that confirms it — 02 and 05 now record `N/A` where they used to record
+Madrid. Regression cover:
+`tests/test_screening_tools.py::TestEarlyDisqualificationDoesNotForceFabrication` and
+`::TestTimeBlockDoesNotLeakCityNames`.
 
 **Gates verified:** Zaragoza → disqualified with service-area citation. No license → disqualified with polite farewell. 3-strike → terminates without save.
 

@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola, buenos días! 😊 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y tus respuestas se guardarán para el proceso de contratación. \n\nPara comenzar, ¿me dices tu nombre y apellido, por favor?"
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\nPara comenzar, ¿me dices tu nombre y apellido?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Un gusto, Álvaro! \n\nPara continuar, ¿cuentas con carnet o licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Álvaro! \n\n¿Cuentas con carnet de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto, apuntado! 🚗\n\n¿En qué ciudad te gustaría trabajar con nosotros?"
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría trabajar con nosotros?"
     },
     {
       "role": "candidate",
@@ -30,10 +30,14 @@
     },
     {
       "role": "agent",
-      "text": "Muchas gracias por tu interés, Álvaro. Por ahora solo contamos con reparto en Madrid, Barcelona, Valencia y Sevilla, por lo que no podemos avanzar con tu candidatura en Zaragoza. \n\nGuardamos tus datos por si abrimos operativa allí más adelante. ¡Te deseamos mucho éxito! 👋"
+      "text": "Muchas gracias por tu interés, Álvaro. Lamentablemente, por el momento solo contamos con vacantes en Madrid, Barcelona, Valencia y Sevilla en España.\n\nGuardaremos tus datos por si en el futuro abrimos servicio en Zaragoza. ¡Te deseamos mucho éxito!"
     }
   ],
   "tool_calls": [
+    {
+      "name": "list_skills",
+      "args": {}
+    },
     {
       "name": "load_skill",
       "args": {
@@ -61,17 +65,17 @@
     {
       "name": "save_screening_result",
       "args": {
+        "disqualification_reason": "Outside service area",
+        "delivery_platform": null,
+        "availability": "N/A",
+        "city": "Zaragoza",
+        "preferred_schedule": "N/A",
         "delivery_experience_years": null,
         "full_name": "Álvaro Giménez",
         "start_date": "N/A",
-        "city": "Zaragoza",
-        "disqualified": true,
         "has_drivers_license": true,
-        "disqualification_reason": "Outside service area (Zaragoza is not in Spain service areas: Madrid, Barcelona, Valencia, Seville)",
-        "delivery_platform": null,
-        "preferred_schedule": "flexible",
-        "availability": "full-time",
-        "language": "es"
+        "language": "es",
+        "disqualified": true
       }
     }
   ],
@@ -79,17 +83,17 @@
     {
       "name": "save_screening_result",
       "args": {
+        "disqualification_reason": "Outside service area",
+        "delivery_platform": null,
+        "availability": "N/A",
+        "city": "Zaragoza",
+        "preferred_schedule": "N/A",
         "delivery_experience_years": null,
         "full_name": "Álvaro Giménez",
         "start_date": "N/A",
-        "city": "Zaragoza",
-        "disqualified": true,
         "has_drivers_license": true,
-        "disqualification_reason": "Outside service area (Zaragoza is not in Spain service areas: Madrid, Barcelona, Valencia, Seville)",
-        "delivery_platform": null,
-        "preferred_schedule": "flexible",
-        "availability": "full-time",
-        "language": "es"
+        "language": "es",
+        "disqualified": true
       }
     }
   ]

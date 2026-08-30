@@ -15,9 +15,8 @@ seven service areas, answers pay and hours questions from an FAQ without losing 
 and re-asks when an answer is ambiguous.
 
 Each completed screening writes `data/screenings/<date>_<name>.json` plus a conversation
-trace. Ten verbatim transcripts — including the disqualification, code-switching and
-re-engagement paths — are in [`eval_results/`](eval_results/); they predate a rename, so the
-agent introduces itself there as *Carlos* rather than *Lucía*.
+trace. Eleven verbatim transcripts — including the disqualification, code-switching and
+re-engagement paths — are in [`eval_results/`](eval_results/).
 
 ## Quickstart
 
@@ -67,7 +66,7 @@ the output record.
 ## Testing
 
 ```bash
-python -m pytest tests/ -q          # 152 tests, no LLM calls, no cost
+python -m pytest tests/ -q          # 154 tests, no LLM calls, no cost
 python run_convo_eval.py            # 11 conversation scenarios against the live model
 python run_convo_eval.py 03-dq      # one scenario
 ```

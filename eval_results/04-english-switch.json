@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaré tus respuestas para el proceso de contratación de repartidores.\n\nPara empezar, ¿cuál es tu nombre completo?"
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Cómo te llamas (nombre y apellidos)?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Un gusto saludarte, Marta! 😊\n\n¿Cuentas con carnet / licencia de conducir vigente?"
+      "text": "¡Encantada, Marta! \n\nPara empezar, ¿cuentas con licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "Great, noted! 👍\n\nWhich city are you currently located in?"
+      "text": "Great, thanks! No problem switching to English. 😊\n\nWhich city are you located in?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "Perfect, Valencia is on our list! 🛵\n\nWhat type of availability are you looking for: full-time, part-time, or weekends?"
+      "text": "Awesome, Valencia is one of our active areas! 🛵\n\nWhat type of availability are you looking for: full-time, part-time, or weekends?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "Got it, part-time noted! 👍\n\nWhat shift do you prefer: morning, afternoon, evening, or flexible?"
+      "text": "Got it, part-time! 👍\n\nWhich shift would you prefer: morning, afternoon, evening, or flexible?"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "Perfect, evening shift noted! ✨\n\nDo you have previous delivery experience? If so, how many years and with which platform?"
+      "text": "Noted! Evening shifts it is. 🌙\n\nDo you have any previous delivery experience? If so, how many years and on which platform (like Glovo, Uber Eats, etc.)?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "Awesome, 1 year with Uber Eats is great experience! 👏\n\nWhen would you be available to start working with us?"
+      "text": "That's great experience! 🚴\n\nWhen would you be available to start?"
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "Perfect! In two weeks would be around mid-September (September 13, 2026). 📅\n\nHere is a quick summary of your details:\n- **Name:** Marta Ibáñez\n- **Driver's License:** Yes\n- **City:** Valencia\n- **Availability:** Part-time\n- **Preferred Schedule:** Evening\n- **Experience:** 1 year with Uber Eats\n- **Start Date:** In two weeks (September 13, 2026)\n\nDoes everything look correct?"
+      "text": "Perfect, Marta! All your details have been registered. 🎉\n\nOur HR team will review your application and get in touch with you shortly with the next steps. Thank you for your time and have a wonderful day!"
     }
   ],
   "tool_calls": [
@@ -113,7 +113,40 @@
       "args": {
         "stage": "start_date"
       }
+    },
+    {
+      "name": "save_screening_result",
+      "args": {
+        "city": "Valencia",
+        "full_name": "Marta Ibáñez",
+        "preferred_schedule": "evening",
+        "has_drivers_license": true,
+        "disqualification_reason": null,
+        "language": "en",
+        "delivery_platform": "Uber Eats",
+        "availability": "part-time",
+        "disqualified": false,
+        "delivery_experience_years": 1,
+        "start_date": "in two weeks (September 13, 2026)"
+      }
     }
   ],
-  "saved": []
+  "saved": [
+    {
+      "name": "save_screening_result",
+      "args": {
+        "city": "Valencia",
+        "full_name": "Marta Ibáñez",
+        "preferred_schedule": "evening",
+        "has_drivers_license": true,
+        "disqualification_reason": null,
+        "language": "en",
+        "delivery_platform": "Uber Eats",
+        "availability": "part-time",
+        "disqualified": false,
+        "delivery_experience_years": 1,
+        "start_date": "in two weeks (September 13, 2026)"
+      }
+    }
+  ]
 }

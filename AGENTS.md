@@ -35,7 +35,7 @@ sazon-screener/
 │   ├── streaming.py              # Gemini Live API (WebSocket voice)
 │
 ├── tests/test_agent.py           # Record/replay golden conversation tests
-├── eval_results/                 # Committed eval transcripts (10 of 11 scenarios)
+├── eval_results/                 # Committed eval transcripts (all 11 scenarios)
 ├── memory/                       # Root-level memory files (AGENT_MEMORY.md, etc.)
 └── static/test_client.html       # Voice test client (mic → WebSocket)
 ```

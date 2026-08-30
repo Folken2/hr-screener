@@ -19,10 +19,14 @@ from sazon_screener.guardrails.sentiment_guard import (  # noqa: E402
 )
 from sazon_screener.prompt.instructions import (  # noqa: E402
     PERSONA_NAME,
+    current_time_block,
     get_agent_instruction,
 )
 from sazon_screener.tools.mark_stage import mark_screening_stage  # noqa: E402
-from sazon_screener.tools.save_screening import save_screening_result  # noqa: E402
+from sazon_screener.tools.save_screening import (  # noqa: E402
+    CITIES,
+    save_screening_result,
+)
 
 
 def _ctx(session_id="sess-abc123"):
@@ -289,9 +293,11 @@ class TestInstructionTimeAwareness:
         assert any(d in get_agent_instruction().lower() for d in weekdays)
 
     def test_covers_both_candidate_timezones(self):
+        """Both regions must be represented — by region, not by city name.
+        See TestTimeBlockDoesNotLeakCityNames for why the city names went."""
         text = get_agent_instruction()
 
-        assert "Madrid" in text and "México" in text
+        assert "España" in text and "México" in text
 
     def test_still_contains_the_static_identity_prompt(self):
         assert PERSONA_NAME in get_agent_instruction()
@@ -303,3 +309,25 @@ class TestInstructionTimeAwareness:
 
         assert f"Eres {PERSONA_NAME}, la asistente virtual" in text
         assert "el asistente virtual" not in text
+
+
+class TestTimeBlockDoesNotLeakCityNames:
+    """The per-turn date block names two timezones. If it spells them with
+    city names, those cities sit in context on every single turn — and they
+    are valid `city` values. Eval 02 saved `city="Madrid"` for a candidate
+    who was disqualified before the city question was ever asked; Madrid was
+    the most available city token in the prompt.
+    """
+
+    def test_no_service_area_city_appears_in_the_date_block(self):
+        block = current_time_block().lower()
+        leaked = [c for c in CITIES if c in block]
+        assert not leaked, (
+            f"the date block names service-area cities {leaked} — the model can "
+            "fill an unasked city field from it"
+        )
+
+    def test_the_block_still_gives_both_regions_and_a_utc_reference(self):
+        block = current_time_block()
+        assert "España" in block and "México" in block
+        assert "UTC" in block

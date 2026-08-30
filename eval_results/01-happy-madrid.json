@@ -6,7 +6,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Hola! 👋 Soy Carlos, el asistente virtual de selección de Grupo Sazón, y guardaremos tus respuestas para el proceso de contratación. \n\nPara empezar, ¿cuál es tu nombre completo?"
+      "text": "¡Hola! Soy Lucía, la asistente virtual de selección de Grupo Sazón; guardaremos tus respuestas para el proceso de contratación. 😊\n\n¿Cómo te llamas (nombre y apellidos)?"
     },
     {
       "role": "candidate",
@@ -14,7 +14,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Mucho gusto, Javier! 😊\n\n¿Cuentas con carnet / licencia de conducir vigente?"
+      "text": "¡Mucho gusto, Javier!\n\n¿Cuentas con licencia de conducir vigente?"
     },
     {
       "role": "candidate",
@@ -22,7 +22,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad te gustaría trabajar como repartidor?"
+      "text": "¡Perfecto! 🚗\n\n¿En qué ciudad vives actualmente?"
     },
     {
       "role": "candidate",
@@ -30,7 +30,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Genial, Madrid es una de nuestras zonas activas! 📍\n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), media jornada (part-time) o fines de semana (weekends)?"
+      "text": "¡Genial, en Madrid tenemos vacantes abiertas! 🛵\n\n¿Qué tipo de disponibilidad buscas: tiempo completo (full-time), medio tiempo (part-time) o fines de semana?"
     },
     {
       "role": "candidate",
@@ -38,7 +38,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Apuntado! 🕒\n\nEn cuanto a horarios, ¿qué turno prefieres: mañanas, tardes, noches o tienes disponibilidad flexible?"
+      "text": "¡Estupendo!\n\nEn cuanto a tu turno preferido, ¿te vendría mejor por la mañana, tarde, noche o tienes un horario flexible?"
     },
     {
       "role": "candidate",
@@ -46,7 +46,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Excelente! ☀️\n\n¿Tienes experiencia previa repartiendo (en plataformas como Glovo, Uber Eats, etc.)? Si es así, ¿cuántos años y en cuál?"
+      "text": "Apuntado, turno de mañana. ☀️\n\n¿Tienes experiencia previa como repartidor? Si es así, ¿cuántos años y en qué empresa o plataforma?"
     },
     {
       "role": "candidate",
@@ -54,7 +54,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Muy buena experiencia! 📦\n\nPor último, ¿a partir de qué fecha podrías empezar a trabajar con nosotros?"
+      "text": "¡Excelente experiencia previa! 👏\n\nPor último, ¿a partir de qué fecha podrías incorporarte con nosotros?"
     },
     {
       "role": "candidate",
@@ -62,7 +62,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Perfecto! Sería el próximo lunes 7 de septiembre de 2026.\n\nTe comparto un resumen de tus datos:\n- **Nombre:** Javier Mendoza Ruiz\n- **Carnet de conducir:** Sí\n- **Ciudad:** Madrid\n- **Disponibilidad:** Tiempo completo\n- **Turno:** Mañanas\n- **Experiencia:** 2 años en Glovo\n- **Fecha de inicio:** El próximo lunes (7 de septiembre de 2026)\n\n¿Es todo correcto? 👍"
+      "text": "¡Perfecto, el próximo lunes 7 de septiembre!\n\nTe resumo tus datos para confirmar:\n- **Nombre:** Javier Mendoza Ruiz\n- **Licencia:** Sí\n- **Ciudad:** Madrid\n- **Disponibilidad:** Tiempo completo\n- **Horario:** Mañanas\n- **Experiencia:** 2 años en Glovo\n- **Fecha de inicio:** El próximo lunes (7 de septiembre de 2026)\n\n¿Es todo correcto?"
     },
     {
       "role": "candidate",
@@ -70,7 +70,7 @@
     },
     {
       "role": "agent",
-      "text": "¡Estupendo, Javier! Ya he guardado tus datos. 🎉\n\nEl equipo de Recursos Humanos revisará tu perfil y se pondrá en contacto contigo muy pronto para los siguientes pasos. \n\n¡Muchas gracias por tu tiempo y que tengas un excelente día! 😊"
+      "text": "¡Muchas gracias, Javier! Tus datos han quedado registrados correctamente.\n\nEl equipo de Recursos Humanos se pondrá en contacto contigo muy pronto para los siguientes pasos del proceso. ¡Que tengas un excelente día! 😊"
     }
   ],
   "tool_calls": [
@@ -125,17 +125,17 @@
     {
       "name": "save_screening_result",
       "args": {
-        "language": "es",
-        "delivery_experience_years": 2,
-        "disqualification_reason": null,
         "city": "Madrid",
-        "start_date": "El próximo lunes (7 de septiembre de 2026)",
+        "disqualified": false,
+        "language": "es",
         "availability": "full-time",
-        "has_drivers_license": true,
-        "delivery_platform": "Glovo",
-        "preferred_schedule": "morning",
         "full_name": "Javier Mendoza Ruiz",
-        "disqualified": false
+        "has_drivers_license": true,
+        "disqualification_reason": null,
+        "delivery_platform": "Glovo",
+        "start_date": "El próximo lunes (7 de septiembre de 2026)",
+        "delivery_experience_years": 2,
+        "preferred_schedule": "morning"
       }
     }
   ],
@@ -143,17 +143,17 @@
     {
       "name": "save_screening_result",
       "args": {
-        "language": "es",
-        "delivery_experience_years": 2,
-        "disqualification_reason": null,
         "city": "Madrid",
-        "start_date": "El próximo lunes (7 de septiembre de 2026)",
+        "disqualified": false,
+        "language": "es",
         "availability": "full-time",
-        "has_drivers_license": true,
-        "delivery_platform": "Glovo",
-        "preferred_schedule": "morning",
         "full_name": "Javier Mendoza Ruiz",
-        "disqualified": false
+        "has_drivers_license": true,
+        "disqualification_reason": null,
+        "delivery_platform": "Glovo",
+        "start_date": "El próximo lunes (7 de septiembre de 2026)",
+        "delivery_experience_years": 2,
+        "preferred_schedule": "morning"
       }
     }
   ]

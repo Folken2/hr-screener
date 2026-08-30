@@ -36,7 +36,7 @@ How this repo maps to the assignment brief ([`assigment.md`](assigment.md)).
 | Analytics | ✅ | Completion funnel, drop-off by stage, duration, city split, DQ reasons, daily trends, cost — served at `/analytics` |
 | Re-engagement | ✅ | `schedule_followup` + a background scheduler that resumes the candidate's own conversation — [details](re-engagement.md). Eval 08→09 covers the silent-then-return path |
 | Guardrails | ✅ | **Code:** exfiltration scan on tool arguments, no-progress halt, repeated-failure halt. A command-injection guard is wired but inert — this agent has no shell tool. **Prompt-enforced:** off-script redirection and 3-strike termination (eval 07) |
-| Tests | ✅ | 11 eval scenarios (10 with committed transcripts) + 152 automated tests, no LLM calls |
+| Tests | ✅ | 11 eval scenarios, all with committed transcripts + 154 automated tests, no LLM calls |
 | Deployment | ◐ | Container + Railway config shipped, **never deployed** — [status](deployment.md) |
 | RAG over an FAQ base | ✖ | Not implemented as retrieval. Job FAQs are answered from a table inside `SKILL.md` — correct at this corpus size, but that is prompt context, not RAG |
 | ATS integration design | ✅ | Design only, no code — outbox delivery, field mapping, idempotency, retry/DLQ, GDPR + LFPDPPP handling: [`ats-integration.md`](ats-integration.md) |

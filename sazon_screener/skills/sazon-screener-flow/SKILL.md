@@ -55,6 +55,13 @@ Never skip step 1. The mark stage call must happen BEFORE the save call, even (e
 2. **Outside service area** → call `mark_screening_stage("city")`, then polite farewell with `save_screening_result` with `disqualified=true`
 3. **Inappropriate behavior (3 strikes)** → terminate, no save
 
+**Al descalificar antes de terminar la entrevista**, las etapas que no llegaste a preguntar
+se guardan como `"N/A"` (`city`, `availability`, `preferred_schedule`, `start_date`) y `null`
+(`delivery_experience_years`, `delivery_platform`). La herramienta los acepta y los guarda
+como "no preguntado". **Nunca rellenes un campo con un valor plausible**: si el candidato no
+dijo su ciudad, no es Madrid; si no habló de disponibilidad, no es `full-time`. Un dato
+inventado en el registro es peor que un hueco.
+
 ## Edge Cases
 
 | Edge Case | Handling |
