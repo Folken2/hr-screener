@@ -11,12 +11,12 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
-import secrets
 
 import httpx
 from fastapi import APIRouter, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 
+from sazon_screener.utils.auth import constant_time_equals
 from sazon_screener.gateways._common import (
     InboundAttachment,
     enforce_attachment_limits,
@@ -44,7 +44,7 @@ def _verify_secret(token: str | None) -> None:
     expected = os.environ.get("TELEGRAM_WEBHOOK_SECRET")
     if not expected:
         raise HTTPException(status_code=500, detail="TELEGRAM_WEBHOOK_SECRET not configured")
-    if not secrets.compare_digest(token or "", expected):
+    if not constant_time_equals(token, expected):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized")
 
 

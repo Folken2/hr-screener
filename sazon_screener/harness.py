@@ -221,6 +221,10 @@ class AgentHarness:
         return EventsCompactionConfig(
             compaction_interval=int(os.getenv("COMPACTION_INTERVAL", "8")),
             overlap_size=int(os.getenv("COMPACTION_OVERLAP", "2")),
+            # ADK validates these two as a pair: event_retention_size only
+            # applies to token-triggered compaction, so the threshold must be
+            # set alongside it or App construction raises at boot.
+            token_threshold=int(os.getenv("COMPACTION_TOKEN_THRESHOLD", "100000")),
             event_retention_size=int(os.getenv("COMPACTION_RETENTION", "20")),
         )
 

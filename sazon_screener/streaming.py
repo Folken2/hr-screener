@@ -11,12 +11,13 @@ import asyncio
 import base64
 import logging
 import os
-import secrets
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Query
 from google.adk.agents.run_config import RunConfig, StreamingMode
 from google.adk.agents.live_request_queue import LiveRequestQueue
 from google.adk.runners import Runner
+
+from .utils.auth import constant_time_equals
 from google.genai import types
 
 logger = logging.getLogger(__name__)
@@ -109,7 +110,7 @@ def mount_streaming(
         token: str = Query(default=""),
     ) -> None:
         # Auth check
-        if api_key and not secrets.compare_digest(token, api_key):
+        if api_key and not constant_time_equals(token, api_key):
             await websocket.close(code=4001, reason="Unauthorized")
             return
 
