@@ -1,9 +1,8 @@
-"""
-Tools for the agent.
+"""Tool surface for the screening agent.
 
-Composes the tool surface from feature bundles. Bundles activated by
-scaffold flags (--persona, --with-composio) are rendered in here; the
-others are absent.
+``save_screening_result`` is the output contract; ``mark_screening_stage`` and
+``schedule_followup`` support the analytics funnel and re-engagement. The
+memory, halt, and cron bundles come from the shared agent scaffolding.
 """
 
 from .memory_tools import memory_tool_list

@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from google.adk.tools import FunctionTool
 
 from ..cron.service import get_service
+from ..gateways._common import origin_from_session_id
 
 logger = logging.getLogger(__name__)
 
@@ -45,15 +46,31 @@ def schedule_followup(
             "note": note,
         }
 
+    # Record where this was scheduled from: `origin` is how the unattended
+    # run gets delivered back to the candidate, and `session` is how it
+    # resumes their conversation with history (the prompt below relies on it).
+    session = getattr(tool_context, "session", None)
+    session_id = getattr(session, "id", None)
+    session_user_id = getattr(session, "user_id", None)
+    origin = origin_from_session_id(str(session_id)) if session_id else None
+    session_meta = (
+        {"user_id": str(session_user_id), "session_id": str(session_id)}
+        if session_id and session_user_id
+        else None
+    )
+
     safe_name = candidate_name.replace(" ", "_")[:30]
     today = datetime.now(timezone.utc).strftime("%Y%m%d")
     job_name = f"followup_{safe_name}_{today}"
     prompt = (
         f"Follow-up with candidate {candidate_name}. "
         f"Context: {note}. "
-        f"Acknowledge the pause and resume the screening exactly where it left off. "
-        f"Read the latest stage from data/stage_tracker/ to determine where to resume. "
-        f"Do NOT repeat stages already completed."
+        # The follow-up runs in the candidate's own session, so ADK restores
+        # the conversation history for it. Do not ask the agent to read the
+        # stage tracker from disk — it has no filesystem tool.
+        f"Acknowledge the pause naturally and resume the screening from the last "
+        f"question you asked, using the conversation history above. "
+        f"Do NOT repeat stages the candidate has already answered."
     )
 
     try:
@@ -62,6 +79,8 @@ def schedule_followup(
             prompt=prompt,
             schedule=f"{hours}h",
             delivery="origin",
+            origin=origin,
+            session=session_meta,
         )
         logger.info("Follow-up scheduled: %s in %dh -- %s", candidate_name, hours, note)
         return {

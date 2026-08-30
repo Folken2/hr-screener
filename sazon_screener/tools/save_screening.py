@@ -19,10 +19,63 @@ logger = logging.getLogger(__name__)
 
 CITIES = [
     "madrid", "barcelona", "valencia", "seville", "sevilla",
-    "mexico city", "guadalajara", "monterrey",
+    "mexico city", "ciudad de méxico", "ciudad de mexico", "cdmx", "df",
+    "guadalajara", "monterrey",
 ]
 AVAILABILITY = ["full-time", "part-time", "weekends"]
 SCHEDULE = ["morning", "afternoon", "evening", "flexible"]
+
+
+def _invalid(message: str) -> dict:
+    """Return a tool error the model can act on.
+
+    Never raises: a rejected field should send the agent back to re-ask the
+    candidate, which only works if the tool answers instead of crashing.
+    """
+    logger.info("Screening rejected: %s", message)
+    return {"success": False, "error": message}
+
+
+def _validate(
+    full_name: str,
+    city: str,
+    availability: str,
+    preferred_schedule: str,
+    delivery_experience_years,
+    disqualified: bool,
+) -> Optional[str]:
+    """Return an error message if the record is not persistable, else None.
+
+    The model fills these fields from free-form conversation, so the prompt is
+    the first line of defence and this is the second — the record on disk is a
+    contract with the ATS and the analytics, and it should not be able to hold
+    a value the rest of the system cannot interpret.
+    """
+    if not full_name or not full_name.strip():
+        return "full_name is required and cannot be empty."
+
+    # An out-of-area city is the *reason* for the city gate, so it has to be
+    # persistable when it comes with a disqualification — otherwise every
+    # rejection disappears from the funnel.
+    if not disqualified and city.strip().lower() not in CITIES:
+        return (
+            f"city '{city}' is not a Grupo Sazón service area. Valid: Madrid, Barcelona, "
+            "Valencia, Seville, Mexico City, Guadalajara, Monterrey. If the candidate is "
+            "outside the service area, save with disqualified=True instead."
+        )
+
+    if availability.strip().lower() not in AVAILABILITY:
+        return f"availability '{availability}' is invalid. Must be one of: {', '.join(AVAILABILITY)}."
+
+    if preferred_schedule.strip().lower() not in SCHEDULE:
+        return f"preferred_schedule '{preferred_schedule}' is invalid. Must be one of: {', '.join(SCHEDULE)}."
+
+    # None is meaningful — "asked, not answered" per SKILL.md — but a negative
+    # year count is not.
+    if delivery_experience_years is not None and delivery_experience_years < 0:
+        return "delivery_experience_years cannot be negative (use null if unknown)."
+
+    return None
 
 
 def _screenings_dir() -> Path:
@@ -63,8 +116,17 @@ def save_screening_result(
         language: The language the screening was conducted in (es or en).
 
     Returns:
-        A dict with ``success``, ``file_path``, and a human-readable ``summary``.
+        On success, a dict with ``success=True``, ``file_path`` and a
+        human-readable ``summary``. On a validation failure, ``success=False``
+        and an ``error`` naming the allowed values so the agent can re-ask.
     """
+    error = _validate(
+        full_name, city, availability, preferred_schedule,
+        delivery_experience_years, disqualified,
+    )
+    if error:
+        return _invalid(error)
+
     now = datetime.now(timezone.utc)
     timestamp = now.strftime("%Y%m%d_%H%M%S")
     safe_name = "".join(c if c.isalnum() or c in "_-" else "_" for c in full_name.lower().replace(" ", "_"))

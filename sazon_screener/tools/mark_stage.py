@@ -8,6 +8,7 @@ can read the candidate's last completed stage.
 
 import json
 import logging
+import uuid
 from datetime import datetime, timezone
 
 from google.adk.tools import FunctionTool
@@ -17,6 +18,27 @@ from ..config.paths import _PKG
 logger = logging.getLogger(__name__)
 
 STAGE_NAMES = ["greeting", "license", "city", "availability", "schedule", "experience", "start_date"]
+
+
+def _tracker_dir():
+    """Directory holding per-session stage logs."""
+    return _PKG.parent / "data" / "stage_tracker"
+
+
+def _session_id(tool_context) -> str:
+    """Read the ADK session id off the tool context.
+
+    ToolContext exposes ``session``; there is no ``session_service`` on it.
+    Getting this wrong silently funnels every candidate into one file, which
+    collapses the analytics funnel and makes re-engagement resume the wrong
+    person — so fall back to a per-call unique id rather than a shared
+    constant when the context is absent.
+    """
+    session = getattr(tool_context, "session", None)
+    session_id = getattr(session, "id", None)
+    if session_id:
+        return str(session_id)
+    return f"unknown_{uuid.uuid4().hex[:12]}"
 
 
 def mark_screening_stage(stage: str, tool_context=None) -> dict:
@@ -38,14 +60,9 @@ def mark_screening_stage(stage: str, tool_context=None) -> dict:
     if stage not in STAGE_NAMES:
         return {"status": "error", "message": f"Invalid stage '{stage}'. Must be one of: {', '.join(STAGE_NAMES)}"}
 
-    session_id = "unknown_session"
-    if tool_context and hasattr(tool_context, "session_service") and tool_context.session_service:
-        try:
-            session_id = tool_context.session_service.session_id
-        except Exception:
-            pass
+    session_id = _session_id(tool_context)
 
-    tracker_dir = _PKG.parent / "data" / "stage_tracker"
+    tracker_dir = _tracker_dir()
     tracker_dir.mkdir(parents=True, exist_ok=True)
 
     record = {

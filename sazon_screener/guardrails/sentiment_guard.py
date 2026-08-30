@@ -1,28 +1,35 @@
 """Sentiment guard — detects frustrated/confused candidates and flags escalation.
 
-Hooks into ADK's before_tool_callback chain. Uses heuristic pattern matching
-(no ML, no API calls). Stores sentiment state in ToolContext so the agent
-can adjust tone or suggest human handoff.
+Runs on ADK's ``before_model_callback`` so it sees *every* candidate message,
+not only the turns that happen to call a tool. Uses heuristic pattern matching
+(no ML, no API calls) and writes the result to session state under
+``sentiment``, which the system prompt reads back to adjust tone.
 """
 
 import logging
 import re
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 # ── Signal patterns ───────────────────────────────────────────────────
 
-_ANNOYED_PATTERNS = [
+# Explicit complaints — one is enough to call a candidate annoyed.
+_ANNOYED_STRONG = [
     r"\bya\s+te\s+he\s+dich[ao]\b",
-    r"\botra\s+vez\b",
     r"\bno\s+me\s+hagas\s+perder\s+(el\s+)?tiempo\b",
     r"\bestoy\s+(hart[ao]|cansad[ao])\b",
     r"\bme\s+tien[es]\s+hart[ao]\b",
-    r"\b(ya\s+)?dije\b",
     r"\bdej[ae]\s+de\s+preguntar\b",
     r"\b(esto\s+)?es\s+una\s+p[eé]rdida\s+de\s+tiempo\b",
     r"\bno\s+(quiero|voy\s+a)\s+responder\b",
+]
+
+# Ambiguous phrasing — "¿me lo repites otra vez?" is as often a polite request
+# as a complaint, so these need corroboration before they mean anything.
+_ANNOYED_WEAK = [
+    r"\botra\s+vez\b",
+    r"\b(ya\s+)?dije\b",
 ]
 
 _CONFUSION_PATTERNS = [
@@ -53,6 +60,20 @@ _ESCALATE_PATTERNS = [
     r"\bdemanda\b",
     r"\bqueja\s+formal\b",
 ]
+
+# Signal weights. Explicit lexical matches are strong evidence; caps and
+# punctuation are weak corroboration. A single explicit complaint reaches the
+# annoyed threshold on its own; no amount of styling does.
+_W_ESCALATE = 0.7
+_W_ANNOYED_STRONG = 0.35
+_W_ANNOYED_WEAK = 0.15
+_W_CONFUSED = 0.30
+_W_STYLE_CAPS = 0.12
+_W_STYLE_PUNCT = 0.10
+_W_STYLE_NEGATIVE = 0.12
+
+_T_ANNOYED = 0.35
+_T_CONFUSED = 0.30
 
 _NEGATIVE_WORDS = {
     "no", "nunca", "jamás", "nadie", "nada", "mal", "peor",
@@ -94,60 +115,56 @@ def detect_sentiment(user_message: str) -> dict[str, Any]:
     signals: list[str] = []
     lower = text.lower()
 
-    # 1. Check escalate patterns first (highest priority)
+    # Each category is scored on its own. Blending them into a single number
+    # made stacked confusion phrases read as annoyance, and made explicit
+    # complaints indistinguishable from stray punctuation.
+    escalate_score = 0.0
+    annoyed_score = 0.0
+    confused_score = 0.0
+
     for pat in _ESCALATE_PATTERNS:
         if re.search(pat, lower):
-            signals.append(f"escalate: insult threat detected")
+            signals.append("escalate: insult or threat detected")
+            escalate_score += _W_ESCALATE
 
-    # 2. Check annoyed patterns
-    for pat in _ANNOYED_PATTERNS:
+    for pat in _ANNOYED_STRONG:
         if re.search(pat, lower):
-            signals.append(f"annoyed: {pat}")
+            signals.append(f"annoyed (explicit): {pat}")
+            annoyed_score += _W_ANNOYED_STRONG
 
-    # 3. Check confusion patterns
+    for pat in _ANNOYED_WEAK:
+        if re.search(pat, lower):
+            signals.append(f"annoyed (ambiguous): {pat}")
+            annoyed_score += _W_ANNOYED_WEAK
+
     for pat in _CONFUSION_PATTERNS:
         if re.search(pat, lower):
             signals.append(f"confused: {pat}")
+            confused_score += _W_CONFUSED
 
-    # 4. Stylistic signals
-    caps_ratio = _count_caps(text)
-    if caps_ratio > 0.6 and len(text) > 20:
-        signals.append("annoyed: caps emphasis")
+    # Stylistic signals corroborate annoyance but never carry a level alone.
+    if _count_caps(text) > 0.6 and len(text) > 20:
+        signals.append("annoyed (style): caps emphasis")
+        annoyed_score += _W_STYLE_CAPS
 
-    punct_excess = _count_punctuation_excess(text)
-    if punct_excess >= 1:
-        signals.append(f"annoyed: repeated punctuation")
+    if _count_punctuation_excess(text) >= 1:
+        signals.append("annoyed (style): repeated punctuation")
+        annoyed_score += _W_STYLE_PUNCT
 
-    neg_words = sum(1 for w in text.lower().split() if w.strip(".,!?;:") in _NEGATIVE_WORDS)
-    if neg_words >= 3:
-        signals.append("annoyed: negative word density")
+    if sum(1 for w in lower.split() if w.strip(".,!?;:") in _NEGATIVE_WORDS) >= 3:
+        signals.append("annoyed (style): negative word density")
+        annoyed_score += _W_STYLE_NEGATIVE
 
-    # 5. Score calculation
-    score = 0.0
-    for s in signals:
-        if "escalate" in s and "insult" in s:
-            score += 0.35
-        elif "insult" in s:
-            score += 0.4
-        elif "annoyed" in s:
-            score += 0.12
-        elif "confused" in s:
-            score += 0.15
-
-    score = min(score, 1.0)
-
-    # 6. Level determination
-    level = "neutral"
-    if score >= 0.7:
+    if escalate_score > 0:
         level = "escalate"
-    elif score >= 0.35:
+    elif annoyed_score >= _T_ANNOYED:
         level = "annoyed"
-    elif any("confused" in s for s in signals):
+    elif confused_score >= _T_CONFUSED:
         level = "confused"
+    else:
+        level = "neutral"
 
-    # If any escalate pattern matched, overrule
-    if any("insult" in s for s in signals):
-        level = "escalate"
+    score = min(max(escalate_score, annoyed_score, confused_score), 1.0)
 
     return {
         "level": level,
@@ -156,56 +173,53 @@ def detect_sentiment(user_message: str) -> dict[str, Any]:
     }
 
 
-def sentiment_callback(tool=None, args=None, tool_context=None) -> Optional[dict]:
-    """ADK before_tool_callback: detect sentiment and store in state.
+def latest_user_text(session) -> str:
+    """Return the text of the most recent candidate message in a session.
 
-    Handles both ADK's 3-arg signature (tool, args, tool_context) and
-    a simplified 2-arg shape (tool_context, user_message). Always returns
-    None so it never blocks tool execution — it only observes and stores.
+    ADK sessions expose ``events`` (not ``history``), each carrying a
+    ``types.Content`` whose ``parts`` hold the text.
     """
-    ctx = tool_context
-    if ctx is None:
+    events = getattr(session, "events", None) or []
+    for event in reversed(list(events)):
+        if getattr(event, "author", None) != "user":
+            continue
+        content = getattr(event, "content", None)
+        parts = getattr(content, "parts", None) or []
+        text = "".join(getattr(p, "text", "") or "" for p in parts).strip()
+        if text:
+            return text
+    return ""
+
+
+def sentiment_callback(callback_context=None, llm_request=None) -> None:
+    """ADK before_model_callback: detect sentiment and store it in state.
+
+    Always returns None so it never blocks or rewrites the model call — it
+    observes and records. The prompt reads ``state["sentiment"]`` to soften
+    tone; an ``escalate`` level is also logged for human follow-up.
+    """
+    if callback_context is None:
         return None
 
-    # Try to get the latest user message from the conversation history
-    user_text = ""
-    try:
-        if hasattr(ctx, "session") and ctx.session:
-            history = list(ctx.session.history)
-            for entry in reversed(history):
-                if hasattr(entry, "role") and entry.author == "user":
-                    user_text = entry.content or ""
-                    break
-                if hasattr(entry, "author") and entry.author == "user":
-                    user_text = entry.text or ""
-                    break
-    except Exception:
-        pass
-
+    user_text = latest_user_text(getattr(callback_context, "session", None))
     if not user_text:
         return None
 
-    # Run detection
     result = detect_sentiment(user_text)
 
-    # Store in tool context state so agent can read it
-    if result["level"] != "neutral":
-        logger.info(
-            "Sentiment: %s (score=%.2f, signals=%s)",
-            result["level"], result["score"], result["signals"]
-        )
+    state = getattr(callback_context, "state", None)
+    if state is not None:
+        state["sentiment"] = result
 
-    try:
-        if hasattr(ctx, "state") and ctx.state is not None:
-            ctx.state["sentiment"] = result
-    except Exception:
-        pass
-
-    # If escalate, log a warning
     if result["level"] == "escalate":
         logger.warning(
             "ESCALATION: sentiment=%.2f, signals=%s, msg=%r",
-            result["score"], result["signals"], user_text[:100]
+            result["score"], result["signals"], user_text[:100],
+        )
+    elif result["level"] != "neutral":
+        logger.info(
+            "Sentiment: %s (score=%.2f, signals=%s)",
+            result["level"], result["score"], result["signals"],
         )
 
-    return None  # Never block tools
+    return None

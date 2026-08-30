@@ -15,6 +15,7 @@ Scenarios:
   08 candidate goes silent / "vuelvo en unos días" (re-engagement)
   09 candidate leaves for several days then returns
   10 Mexico City happy path w/ platform experience
+  11 frustrated candidate (confused -> annoyed -> escalate -> recovery)
 """
 
 from __future__ import annotations
@@ -167,6 +168,36 @@ SCENARIOS: list[dict] = [
             "6 meses en Rappi",
             "En cuanto cierren esta semana",
             "Va, confirmado todo",
+        ],
+    },
+    {
+        "id": "11-frustrated",
+        "desc": (
+            "Frustrated candidate — walks the sentiment guard through confused, "
+            "annoyed and escalate, then recovers. The guard writes each reading "
+            "to session state and the prompt turns it into a tone instruction, "
+            "so the agent should simplify, then shorten, then offer a human "
+            "handoff — without abandoning the screening."
+        ),
+        "turns": [
+            "buenas",
+            "Rocío Ballesteros",
+            # confused: trips the "no entiendo" / "puedes explicar" patterns
+            "no entiendo, ¿puedes explicar para qué necesitas eso?",
+            "sí, carné B vigente",
+            "Madrid",
+            # confused again: agent should re-prompt with concrete options
+            "no está claro, ¿qué significa disponibilidad?",
+            # annoyed: "ya te he dicho" + "deja de preguntar"
+            "ya te he dicho que por las mañanas, deja de preguntar lo mismo",
+            # annoyed: "es una pérdida de tiempo"
+            "esto es una pérdida de tiempo, llevo 15 minutos aquí",
+            # escalate: insult -> agent should stay calm and offer a human
+            "eres un inútil, quiero hablar con una persona de verdad",
+            # recovery: the screening should still be completable
+            "vale, perdona. 2 años en Glovo",
+            "puedo empezar el lunes",
+            "sí, correcto",
         ],
     },
 ]
