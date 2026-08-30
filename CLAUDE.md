@@ -5,8 +5,8 @@
 ```bash
 uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
 cp .env.example .env  # add OPENROUTER_API_KEY
-DEV_MODE=true python run_adk.py          # agent on :8000
-DEV_MODE=true adk web .                  # ADK web UI on :8001
+DEV_MODE=true python run_adk.py             # agent on :8000
+ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
 nuvel dashboard                           # traces on :8765
 ```
 
@@ -25,6 +25,8 @@ nuvel dashboard                           # traces on :8765
 - **No LiteLLM caching**: fresh model call on every turn unless the agent's context window plugin caches it
 - **Voice requires `GOOGLE_API_KEY`** (not OpenRouter) — Gemini Live API talks to Google directly
 - **`nuvel doctor`** before debugging mysterious import/routing issues
+- **Cron needs `run_adk.py`**: the tick loop starts from its FastAPI lifespan, so `adk web` stores jobs but never fires them. Startup hooks must go in the lifespan — ADK installs its own, which makes `@app.on_event` a silent no-op
+- **Follow-ups need a shared session store**: without `SESSION_SERVICE_URI`, the UI and the runner build separate in-memory stores and a follow-up resumes an empty conversation
 
 ## Test / Eval
 

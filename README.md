@@ -79,13 +79,19 @@ DEV_MODE=true python run_adk.py
 
 Server starts on `http://localhost:8000`. `DEV_MODE=true` uses in-memory sessions (no database needed).
 
-**Interactive web UI** (separate terminal — `run_adk.py` blocks):
+**Interactive web UI.** Serve ADK's built-in UI from this server:
 
 ```bash
-DEV_MODE=true adk web .
+ADK_WEB=true DEV_MODE=true python run_adk.py
 ```
 
-Pick `sazon_screener` from the agent dropdown.
+Open http://localhost:8000/dev-ui/ and pick `sazon_screener` from the agent dropdown.
+
+> `adk web .` also works and shows the same UI, but it is a **separate ADK entrypoint**: it
+> never loads this project's `run_adk.py`, so it runs neither the cron scheduler nor the
+> plugin chain (traces, cost guard, guardrails), and it keeps its own session store. Use
+> `ADK_WEB=true python run_adk.py` whenever you want the UI *and* the rest of the system —
+> see [Re-engagement](#re-engagement-scheduled-follow-ups).
 
 **Endpoints:** `GET /health` (public), `POST /run_sse` (streaming, auth required when `API_KEY` is set).
 
@@ -294,6 +300,101 @@ STREAMING_ENABLED=true DEV_MODE=true python run_adk.py
 
 **Model:** defaults to `gemini-3.1-flash-live-preview`. Live models rotate through preview → GA → deprecation relatively fast; on a model-not-found error, check https://ai.google.dev/gemini-api/docs/live for current model IDs.
 
+### Re-engagement (scheduled follow-ups)
+
+When a candidate goes quiet or says they'll be back later ("viajo mañana", "te escribo
+luego"), the agent calls `schedule_followup`. That stores a job, and a background tick loop
+later wakes it, runs the prompt **in the candidate's own session** so the conversation
+history is intact, and delivers the reply back to the channel it came from.
+
+**The agent has exactly one scheduling tool: `schedule_followup`.** It takes
+`candidate_name`, `hours`, and a short `note`; it composes the resume prompt and records
+**origin** (where to deliver) and **session** (which conversation to resume). It refuses to
+run inside a follow-up run, so a re-engagement can't schedule its own re-engagement.
+
+Job CRUD — list, inspect, pause, resume, force-run, delete — is an **operator** concern and
+lives on the `/cron` HTTP routes, not in the model's toolset:
+
+| Route | Does |
+|---|---|
+| `GET /cron/jobs` | list all jobs |
+| `GET /cron/jobs/{id}` | one job, with `last_run_at` / `last_error` / output path |
+| `POST /cron/jobs` | create a job directly (any schedule syntax: `30m`, `every 1h`, `0 9 * * *`, ISO) |
+| `PATCH /cron/jobs/{id}` | change name, prompt, schedule, delivery, status |
+| `POST /cron/jobs/{id}/run` | mark due now — fires on the next tick |
+| `POST /cron/jobs/{id}/pause` · `/resume` · `/confirm` | state transitions |
+| `DELETE /cron/jobs/{id}` | remove |
+
+All of it — tool and routes — goes through one `CronService` and one store
+(`~/.nuvel/cron/jobs.json`, override with `NUVEL_CRON_DIR`).
+
+**Enabling it.** All three are off by default:
+
+```bash
+# .env
+NUVEL_CRON_ENABLED=1                                        # start the tick loop
+NUVEL_CRON_TICK_SECONDS=60                                  # how often to check for due jobs
+SESSION_SERVICE_URI=sqlite+aiosqlite:///./.adk/sessions.db  # one shared session store
+```
+
+`SESSION_SERVICE_URI` matters more than it looks. In `DEV_MODE` the ADK UI and the agent
+runner each build their **own** in-memory session store, so a follow-up would wake up in an
+empty conversation and re-ask the candidate's name. Pointing both at one sqlite file is what
+makes "resume where we left off" actually work. In production this is your Postgres URI and
+the same reasoning applies.
+
+**The scheduler only runs inside `python run_adk.py`** — it starts from the FastAPI lifespan.
+Jobs created under `adk web` are stored but never fire.
+
+#### Try it yourself
+
+```bash
+# 1. Start the server with the UI, cron, and a shared session store.
+#    A 10s tick keeps the demo snappy; 60s is the default.
+NUVEL_CRON_ENABLED=1 ADK_WEB=true DEV_MODE=true \
+  SESSION_SERVICE_URI="sqlite+aiosqlite:///./.adk/sessions.db" \
+  NUVEL_CRON_TICK_SECONDS=10 python run_adk.py
+```
+
+Look for `cron: scheduler started (tick=10s)` in the log — if it is absent, the tick loop is
+not running and nothing will fire.
+
+```bash
+# 2. Talk to the agent at http://localhost:8000/dev-ui/ and tell it you have to leave
+#    ("me tengo que ir, te escribo luego"). The agent calls schedule_followup.
+
+# 3. Watch the job land, then fire (default store: ~/.nuvel/cron)
+curl -s localhost:8000/cron/jobs | python3 -m json.tool
+
+# 4. Don't want to wait for the schedule? Make it due now:
+curl -s -X POST localhost:8000/cron/jobs/<job_id>/run
+
+#    (or create one from scratch, without going through a conversation:)
+curl -s -X POST localhost:8000/cron/jobs -H 'Content-Type: application/json' \
+  -d '{"name":"smoke","prompt":"Responde solo: OK","schedule":"30s","delivery":"local"}'
+
+# 5. Read what the run produced — every run is written to disk, errors included
+cat ~/.nuvel/cron/output/<job_id>/*.md
+```
+
+After the job fires, reload the session in the UI: the follow-up's messages are appended to
+that same conversation.
+
+**Delivery.** The job records an `origin` derived from the session id, so a Telegram
+conversation gets a real message pushed to the candidate's chat. A **browser session has no
+push channel** — a follow-up scheduled from the dev UI runs and appends to the session, but
+nothing pops up on screen; you see it on reload. For a live "the message arrives by itself"
+demo, use the Telegram gateway.
+
+**Where to look when a job does nothing:**
+
+| Symptom | Cause |
+|---|---|
+| No `cron: scheduler started` line | `NUVEL_CRON_ENABLED` unset, or you're running `adk web` |
+| Job fires but the agent asks the candidate's name again | No shared session store (`SESSION_SERVICE_URI`) |
+| Job fires, `last_error: null`, candidate never hears from it | `delivery: origin` with no origin — created straight through `POST /cron/jobs`, or scheduled from a browser session |
+| `status: pending` and never runs | `NUVEL_CRON_HITL_CREATE=1` — confirm it with `POST /cron/jobs/{id}/confirm` |
+
 ### Telegram gateway
 
 Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in `.env`, expose the host, and point your bot's webhook at `/gateways/telegram`. Webhook secret validation is enforced.
@@ -453,6 +554,9 @@ RECORD=true python -m pytest tests/test_agent.py -v -k test_golden_greeting
 | `tests/test_screening_tools.py` | Stage tracking per session, `save_screening_result` validation (including the out-of-area case that must still save), sentiment extraction from session events, and the prompt's time block |
 | `tests/test_auth_compare.py` | Constant-time token comparison used by the API-key middleware, the Telegram webhook, and the voice WebSocket |
 | `tests/test_agent.py` | Golden conversation via ADK record/replay |
+| `tests/test_cron_wiring.py` | That the cron tick loop actually starts with the app (it must live in the lifespan — `@app.on_event` is ignored once ADK installs its own), that the recursion guard is scoped to the running job, that `ADK_WEB=true` serves the dev UI, and that our runner and ADK agree on the app name |
+| `tests/test_cron_followup.py` | That a follow-up records where to deliver and which session to resume, and that it degrades gracefully with no tool context |
+| `tests/test_plugin_contracts.py` | That every plugin's callbacks can be invoked with the arguments ADK actually passes — a signature mismatch aborts the whole agent run, and only at runtime |
 
 Record mode uses ADK's built-in `RecordingsPlugin` to capture LLM requests/responses and tool calls to YAML under `tests/recordings/<test_name>/`. Replay mode uses `ReplayPlugin` to serve those recordings deterministically. If a recording file is missing, the test skips with a message rather than failing.
 
@@ -468,6 +572,19 @@ Containerized (`Dockerfile`, Python 3.12-slim) with a Railway config (`railway.j
 docker build -t sazon-screener .
 docker run --env-file .env -p 8000:8000 sazon-screener
 ```
+
+**Before the first production deploy** (`DEV_MODE=false`):
+
+- **Add `asyncpg`** to `requirements.txt`. `SESSION_SERVICE_URI` is normalized to
+  `postgresql+asyncpg://`, and the driver is not currently installed — session storage will
+  fail to connect without it. (`sqlalchemy`, `aiosqlite` and `greenlet` are already pinned.)
+- **Session app name.** Sessions are keyed on `(app_name, user_id, session_id)` and the app
+  name is `sazon_screener`, matching what the ADK UI uses. Rows written by an older build
+  under `sazon-screener` will not be found; migrate or accept the reset.
+- **Cron is opt-in per environment.** `NUVEL_CRON_ENABLED=1` only where you want follow-ups
+  actually sent — with more than one replica, each runs its own tick loop. The file lock in
+  `cron/storage.py` guards a shared filesystem, not separate containers, so either keep the
+  scheduler on a single instance or move the job store to the database first.
 
 Set `API_KEY` in any non-local environment — the middleware enforces it on `/run_sse` and `/analytics` when present, and leaves `/health` public.
 
