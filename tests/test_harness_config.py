@@ -70,3 +70,27 @@ class TestSessionStoreSharing:
         assert AgentHarness.get("t").session_db_kwargs == {
             "connect_args": {"ssl": "require"}
         }
+
+    def test_relative_sqlite_uri_survives_normalization(self, monkeypatch):
+        """The value .env.example ships must reach SQLAlchemy intact.
+
+        urlunsplit() drops an empty authority, so a naive round-trip turns
+        ``sqlite+aiosqlite:///./x.db`` into ``sqlite+aiosqlite:/./x.db`` and
+        DatabaseSessionService raises at boot. An absolute path hides this
+        (its own leading ``//`` re-supplies the marker), which is why every
+        tmp_path-based test above passes.
+        """
+        uri = "sqlite+aiosqlite:///./.adk/sessions.db"
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("SESSION_SERVICE_URI", uri)
+
+        assert AgentHarness.get("t").session_service_uri == uri
+
+    def test_relative_sqlite_uri_is_parseable_by_sqlalchemy(self, monkeypatch):
+        """The real failure was downstream of us — assert the contract."""
+        from sqlalchemy.engine.url import make_url
+
+        monkeypatch.setenv("DEV_MODE", "true")
+        monkeypatch.setenv("SESSION_SERVICE_URI", "sqlite+aiosqlite:///./.adk/sessions.db")
+
+        make_url(AgentHarness.get("t").session_service_uri)

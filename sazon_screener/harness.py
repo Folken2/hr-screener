@@ -39,7 +39,15 @@ from sazon_screener.plugins import PLUGIN_INSTANCES, PLUGIN_PATHS
 
 
 def _normalize_to_asyncpg_uri(uri: str) -> str:
-    """Convert to asyncpg scheme and strip unsupported query args."""
+    """Convert to asyncpg scheme and strip unsupported query args.
+
+    Only rebuilds the URI when a query arg was actually dropped. The
+    round-trip is not lossless: ``urlunsplit`` omits an empty authority, so
+    ``sqlite+aiosqlite:///./x.db`` would come back as
+    ``sqlite+aiosqlite:/./x.db`` — which SQLAlchemy cannot parse. An
+    absolute sqlite path hides it, because its own leading ``//`` re-supplies
+    the marker.
+    """
     if uri.startswith("postgresql://"):
         uri = uri.replace("postgresql://", "postgresql+asyncpg://", 1)
 
@@ -47,7 +55,14 @@ def _normalize_to_asyncpg_uri(uri: str) -> str:
     qs = parse_qsl(parsed.query, keep_blank_values=True)
     filtered = [(k, v) for (k, v) in qs if k.lower() not in {"sslmode", "channel_binding", "channelbinding"}]
     new_query = urlencode(filtered)
-    return urlunsplit(parsed._replace(query=new_query))
+    if new_query == parsed.query:
+        return uri
+
+    rebuilt = urlunsplit(parsed._replace(query=new_query))
+    prefix = f"{parsed.scheme}://"
+    if uri.startswith(prefix) and not rebuilt.startswith(prefix):
+        rebuilt = rebuilt.replace(f"{parsed.scheme}:", prefix, 1)
+    return rebuilt
 
 
 def _to_part(content: Union[types.Part, str, bytes], mime_type: Optional[str] = None) -> types.Part:
