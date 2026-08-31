@@ -172,13 +172,40 @@ class CronService:
                         j["next_run_at"] = nxt.isoformat()
                         fields.pop("schedule")
                     if "status" in fields and fields["status"] not in (
-                        "active", "paused", "completed",
+                        "active", "paused", "completed", "cancelled",
                     ):
                         raise ValueError(f"Bad status: {fields['status']!r}")
                     j.update(fields)
                     storage.save_jobs(jobs)
                     return j
         raise KeyError(job_id)
+
+    def cancel_for_session(self, session_id: str, *, reason: str = "") -> list[str]:
+        """Disarm every live job that would resume ``session_id``.
+
+        Called when a conversation reaches a terminal state — a saved
+        screening — so a follow-up scheduled earlier does not fire at someone
+        already recorded. ``cancelled`` rather than ``completed`` because the
+        job never ran, and rather than deletion because the operator reading
+        jobs.json should still see that a follow-up was planned.
+
+        Returns the ids it cancelled. Idempotent: jobs already out of the
+        running (completed, cancelled) are left untouched.
+        """
+        cancelled: list[str] = []
+        with storage.transaction():
+            jobs = storage.load_jobs()
+            for j in jobs:
+                if j.get("status") not in ("active", "paused", "pending"):
+                    continue
+                if (j.get("session") or {}).get("session_id") != session_id:
+                    continue
+                j["status"] = "cancelled"
+                j["last_error"] = f"cancelled: {reason}" if reason else "cancelled"
+                cancelled.append(j.get("id"))
+            if cancelled:
+                storage.save_jobs(jobs)
+        return cancelled
 
     def delete_job(self, job_id: str) -> bool:
         with storage.transaction():

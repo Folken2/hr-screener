@@ -79,7 +79,13 @@ What stops it running away:
   attempts budget and queue another nudge every tick, forever. The plugin checks the cron
   isolation marker and skips. A live run caught this: one quiet session produced a second
   job before the guard existed.
-- **A saved screening closes the session**, so a finished candidate is never chased.
+- **A saved screening disarms both paths.** `save_screening` calls `close_session`, taking
+  the session out of this sweep, *and* `CronService.cancel_for_session`, which flips any
+  follow-up still armed for that session to `cancelled`. The second half matters because an
+  announced-absence job is fired on `status == "active"` alone — without it, a candidate who
+  said "viajo mañana", came back, and finished the screening would still be asked to resume
+  two days later. Marked `cancelled`, not deleted, so the planned follow-up stays visible in
+  `jobs.json`.
 - **Quiet hours** are evaluated in `Europe/Madrid` — one reference zone, because the record
   has no city until the city stage completes and a nudge is most useful before then. A v1
   limitation: a Monterrey candidate is judged on Spanish clock time.
@@ -139,3 +145,4 @@ the candidate's own conversation with history — works regardless of delivery.
 | Job fires but the agent asks the candidate's name again | No shared session store (`SESSION_SERVICE_URI`) |
 | Job runs but nothing is delivered (`last_error: no origin metadata stored on the job`) | `delivery: origin` with no origin recorded — created straight through `POST /cron/jobs` (which cannot set a session), or scheduled from a browser session |
 | `status: pending` and never runs | `SAZON_CRON_HITL_CREATE=1` — confirm it with `POST /cron/jobs/{id}/confirm` |
+| `status: cancelled` | the candidate's screening was saved — the follow-up was disarmed on purpose. `POST /cron/jobs/{id}/resume` re-arms it |

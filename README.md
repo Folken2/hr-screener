@@ -111,7 +111,7 @@ ADK_WEB=true DEV_MODE=true python run_adk.py   # server + web UI at :8000/dev-ui
 STREAMING_ENABLED=true DEV_MODE=true python run_adk.py   # voice mode
 
 # ── Test ──────────────────────────────────────────────────────────────
-python -m pytest tests/ -q                     # 182 tests, no LLM calls, no cost
+python -m pytest tests/ -q                     # 188 tests, no LLM calls, no cost
 python -m pytest tests/ -v                     # verbose
 RECORD=true python -m pytest tests/test_agent.py -k golden   # record a golden conversation
 

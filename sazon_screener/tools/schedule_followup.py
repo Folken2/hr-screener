@@ -4,7 +4,13 @@ The agent's only scheduling tool. It records where to deliver the follow-up
 (``origin``) and which conversation to resume (``session``), which is what
 makes re-engagement land in the candidate's chat with their history intact.
 Job CRUD — list/pause/resume/remove — is an operator concern served by the
-``/cron`` HTTP routes, deliberately not exposed to the model.
+``/cron`` HTTP routes, deliberately not exposed to the model: the agent's
+counterparty is an untrusted candidate, so a tool taking a name or job id
+would let one candidate's text mutate another's jobs.
+
+Cancellation is handled deterministically instead — ``save_screening`` calls
+``CronService.cancel_for_session``, so a finished screening disarms its own
+follow-up without the model deciding anything.
 """
 
 import logging

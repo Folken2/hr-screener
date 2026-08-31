@@ -217,6 +217,26 @@ def save_screening_result(
         except Exception:
             logger.exception("activity: could not close session %s", session_id)
 
+        # close_session only covers the inactivity sweep. A follow-up the
+        # agent scheduled earlier ("viajo manana") is a job the tick loop
+        # fires on status alone, so it would still ask a recorded candidate
+        # to resume the interview. Best-effort: the screening is the product.
+        try:
+            from ..cron.service import get_service
+
+            cancelled = get_service().cancel_for_session(
+                str(session_id), reason="screening_saved"
+            )
+            if cancelled:
+                logger.info(
+                    "cron: cancelled %d follow-up(s) for saved screening %s",
+                    len(cancelled), session_id,
+                )
+        except Exception:
+            logger.exception(
+                "cron: could not cancel follow-ups for session %s", session_id
+            )
+
     return {
         "success": True,
         "file_path": str(file_path),

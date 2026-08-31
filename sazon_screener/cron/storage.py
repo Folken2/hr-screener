@@ -11,7 +11,7 @@ Schema (per job, all timestamps are ISO-8601 UTC):
         "name": "...",
         "prompt": "...",
         "schedule": "every 1h",
-        "status": "active" | "paused" | "completed" | "pending",
+        "status": "active" | "paused" | "completed" | "cancelled" | "pending",
         "delivery": "local" | "origin" | "slack:<chan>",
         "origin": {"platform": "slack", "channel": "C123", "thread_ts": "..."},
         "session": {"user_id": "...", "session_id": "..."} | null,  # resume here

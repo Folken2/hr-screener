@@ -85,3 +85,85 @@ class TestSessionForJob:
         user_id, session_id = scheduler.session_for_job({"id": "j2"})
         assert user_id == "cron"
         assert session_id.startswith("cron:j2:")
+
+
+class TestSavedScreeningCancelsFollowups:
+    """A finished screening must not leave a follow-up armed.
+
+    ``close_session`` already takes the session out of the inactivity sweep,
+    but an announced-absence job created by ``schedule_followup`` is a row in
+    jobs.json that the tick loop fires on ``status == "active"`` alone
+    (scheduler.py). Without this, a candidate who says "viajo manana", comes
+    back, and finishes the screening still gets asked to resume the interview
+    two days later.
+    """
+
+    @pytest.fixture(autouse=True)
+    def _isolated_paths(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("SAZON_ACTIVITY_DIR", str(tmp_path / "sessions"))
+        # _screenings_dir() is hardcoded under the package; never write to the
+        # repo's data/screenings/ from a test.
+        from sazon_screener.tools import save_screening as mod
+
+        monkeypatch.setattr(mod, "_screenings_dir", lambda: tmp_path / "screenings")
+
+    def _save(self, session_id="slack:dm:T1:D99"):
+        from sazon_screener.tools.save_screening import save_screening_result
+
+        return save_screening_result(
+            full_name="Ana Ruiz",
+            has_drivers_license=True,
+            city="Madrid",
+            availability="full-time",
+            preferred_schedule="afternoon",
+            delivery_experience_years=2.0,
+            delivery_platform="Glovo",
+            start_date="2026-09-01",
+            tool_context=SimpleNamespace(
+                session=SimpleNamespace(id=session_id, user_id="slack:T1:U42")
+            ),
+        )
+
+    def test_cancels_the_followup_for_that_session(self):
+        schedule_followup(
+            candidate_name="Ana Ruiz", hours=48, note="viaja manana",
+            tool_context=SimpleNamespace(
+                session=SimpleNamespace(id="slack:dm:T1:D99", user_id="slack:T1:U42")
+            ),
+        )
+        assert get_service().list_jobs()[0]["status"] == "active"
+
+        assert self._save()["success"] is True
+
+        job = get_service().list_jobs()[0]
+        assert job["status"] == "cancelled"
+
+    def test_leaves_another_candidates_followup_armed(self):
+        for sid in ("slack:dm:T1:D99", "slack:dm:T1:D77"):
+            schedule_followup(
+                candidate_name="C", hours=48, note="",
+                tool_context=SimpleNamespace(
+                    session=SimpleNamespace(id=sid, user_id="u")
+                ),
+            )
+
+        self._save(session_id="slack:dm:T1:D99")
+
+        by_session = {
+            j["session"]["session_id"]: j["status"] for j in get_service().list_jobs()
+        }
+        assert by_session["slack:dm:T1:D99"] == "cancelled"
+        assert by_session["slack:dm:T1:D77"] == "active"
+
+    def test_saving_with_no_followup_armed_is_fine(self):
+        assert self._save()["success"] is True
+        assert get_service().list_jobs() == []
+
+    def test_a_cron_failure_does_not_fail_the_screening(self, monkeypatch):
+        """The screening record is the product; cancelling is best-effort."""
+        from sazon_screener.cron import service as svc
+
+        monkeypatch.setattr(
+            svc, "get_service", lambda: (_ for _ in ()).throw(RuntimeError("boom"))
+        )
+        assert self._save()["success"] is True
