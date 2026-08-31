@@ -29,7 +29,9 @@ lives on the `/cron` HTTP routes, not in the model's toolset:
 All of it — tool and routes — goes through one `CronService` and one store
 (`~/.sazon/cron/jobs.json`, override with `SAZON_CRON_DIR`).
 
-**Enabling it.** Two switches and a tuning knob — the switches are off by default, and the tick interval defaults to 60s:
+**Already enabled.** `.env.example` ships these three live, so a fresh `cp .env.example .env`
+has follow-ups working. They are listed here because they are the ones to change or comment
+out — not because you need to add them:
 
 ```bash
 # .env
@@ -37,6 +39,9 @@ SAZON_CRON_ENABLED=1                                        # start the tick loo
 SAZON_CRON_TICK_SECONDS=60                                  # how often to check for due jobs
 SESSION_SERVICE_URI=sqlite+aiosqlite:///./.adk/sessions.db  # one shared session store
 ```
+
+Production is the exception: it reads its env from the platform, not this file, so cron
+stays a deliberate per-environment choice there ([deployment](deployment.md)).
 
 `SESSION_SERVICE_URI` matters more than it looks. In `DEV_MODE` the ADK UI and the agent
 runner each build their **own** in-memory session store, so a follow-up would wake up in an
@@ -52,7 +57,7 @@ Jobs created under `adk web` are stored but never fire.
 | Trigger | Fires when | Set up by |
 |---|---|---|
 | **Announced absence** | the candidate says they'll be away ("viajo mañana, te escribo luego") | the agent calls `schedule_followup` mid-conversation |
-| **Inactivity** | the candidate simply stops replying for N minutes | the cron tick sweeps quiet sessions — opt-in, off by default |
+| **Inactivity** | the candidate simply stops replying for N minutes | the cron tick sweeps quiet sessions — on via `SAZON_INACTIVITY_ENABLED` |
 
 The inactivity sweep needs an activity trail, so `SessionActivityPlugin` stamps each session
 on every turn (`data/sessions/activity.json`). Each tick, sessions quiet longer than the
@@ -60,7 +65,7 @@ threshold become ordinary cron jobs carrying the session to resume — inheritin
 store, delivery and output capture rather than growing a second execution path.
 
 ```bash
-SAZON_INACTIVITY_ENABLED=1
+SAZON_INACTIVITY_ENABLED=1           # live in .env.example
 SAZON_INACTIVITY_MINUTES=30          # idle threshold; 1-2 for a demo
 SAZON_INACTIVITY_MAX_ATTEMPTS=1      # nudges per candidate
 SAZON_INACTIVITY_ABANDON_HOURS=48    # past this, mark abandoned instead of chasing
@@ -87,11 +92,9 @@ session (Slack) delivers outward instead.
 ## Try it yourself
 
 ```bash
-# 1. Start the server with the UI, cron, and a shared session store.
-#    A 10s tick keeps the demo snappy; 60s is the default.
-SAZON_CRON_ENABLED=1 ADK_WEB=true DEV_MODE=true \
-  SESSION_SERVICE_URI="sqlite+aiosqlite:///./.adk/sessions.db" \
-  SAZON_CRON_TICK_SECONDS=10 python run_adk.py
+# 1. Start the server. Cron, the UI and the shared session store are already on
+#    from .env; the only override is a 10s tick to keep the demo snappy.
+SAZON_CRON_TICK_SECONDS=10 python run_adk.py
 ```
 
 Look for `cron: scheduler started (tick=10s)` in the log — if it is absent, the tick loop is

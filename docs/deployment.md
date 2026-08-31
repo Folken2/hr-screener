@@ -20,10 +20,12 @@ docker run --env-file .env -p 8000:8000 sazon-screener
 - **Session app name.** Sessions are keyed on `(app_name, user_id, session_id)` and the app
   name is `sazon_screener`, matching what the ADK UI uses. Rows written by an older build
   under `sazon-screener` will not be found; migrate or accept the reset.
-- **Cron is opt-in per environment.** `SAZON_CRON_ENABLED=1` only where you want follow-ups
-  actually sent — with more than one replica, each runs its own tick loop. The file lock in
-  `cron/storage.py` guards a shared filesystem, not separate containers, so either keep the
-  scheduler on a single instance or move the job store to the database first.
+- **Cron is per environment, and `.env.example` is not one.** The local template ships
+  `SAZON_CRON_ENABLED=1`, but production reads its env from Railway/Docker, so set it
+  `1` only where you want follow-ups actually sent — with more than one replica, each runs
+  its own tick loop. The file lock in `cron/storage.py` guards a shared filesystem, not
+  separate containers, so either keep the scheduler on a single instance or move the job
+  store to the database first.
 
 Set `API_KEY` in any non-local environment. The middleware then protects **everything** except `/`, `/health` and `/favicon.ico` — including `/cron`, `/debug-info`, `/analytics` and the voice WebSocket — and disables the OpenAPI docs unless `DOCS_ENABLED=true`.
 

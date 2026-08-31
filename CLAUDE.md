@@ -5,7 +5,7 @@
 ```bash
 uv venv && source .venv/bin/activate && uv pip install -r requirements.txt
 # no uv? python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
-cp .env.example .env  # add OPENROUTER_API_KEY
+cp .env.example .env  # add OPENROUTER_API_KEY — every feature is on from here
 DEV_MODE=true python run_adk.py             # agent on :8000
 ADK_WEB=true DEV_MODE=true python run_adk.py  # + ADK web UI at :8000/dev-ui/
 nuvel dashboard                             # trace dashboard on :8765
@@ -28,7 +28,8 @@ nuvel dashboard                             # trace dashboard on :8765
 - **Voice requires `GOOGLE_API_KEY`** (not OpenRouter) — Gemini Live API talks to Google directly
 - **Cron needs `run_adk.py`**: the tick loop starts from its FastAPI lifespan, so `adk web` stores jobs but never fires them. Startup hooks must go in the lifespan — ADK installs its own, which makes `@app.on_event` a silent no-op
 - **A follow-up run is not candidate activity**: it goes through the same runner, so `after_run_callback` fires for it. `SessionActivityPlugin` skips while the cron isolation marker is set — without that, the agent's own nudge resets the attempts budget and it nudges forever
-- **Follow-ups need a shared session store**: without `SESSION_SERVICE_URI`, the UI and the runner build separate in-memory stores and a follow-up resumes an empty conversation
+- **Follow-ups need a shared session store**: without `SESSION_SERVICE_URI`, the UI and the runner build separate in-memory stores and a follow-up resumes an empty conversation. `.env.example` sets it to `sqlite+aiosqlite:///./.adk/sessions.db`, so this only bites when running with a hand-rolled env
+- **Cron and inactivity are live in `.env.example`** (`SAZON_CRON_ENABLED=1`, `SAZON_INACTIVITY_ENABLED=1`) but still *off* in code when unset — so tests, one-off `python -c` runs and production (which reads platform env) get the off default. Don't assume either is running just because the file says so
 
 ## Test / Eval
 
